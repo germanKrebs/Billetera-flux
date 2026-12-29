@@ -22,7 +22,6 @@ export default function Register() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const backgroundImage = "/src/assets/images/flux.JFIF";
 
   const normalizeCuit = (value) => String(value ?? '').replace(/[^0-9]/g, '');
   const adminCuit = normalizeCuit(import.meta.env.VITE_ADMIN_CUIT);

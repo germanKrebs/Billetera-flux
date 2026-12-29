@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api/axiosClient';
 import './Home/Home.css';
-import fluxAdminLogo from '/Logotipo.jpeg';
+import fluxAdminLogo from '../assets/images/Logotipo.jpeg';
  // Asegúrate de que la ruta sea correcta
 
 export default function ResendVerify() {
