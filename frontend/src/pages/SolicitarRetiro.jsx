@@ -1,36 +1,27 @@
 import { useState, useEffect } from 'react';
-<<<<<<< HEAD
 import { FaArrowLeft, FaMoneyBillWave, FaCheckCircle, FaExclamationTriangle } from 'react-icons/fa';
-=======
 import { FaArrowLeft, FaMoneyBillWave, FaCheckCircle, FaExclamationTriangle, FaUser, FaCreditCard, FaShieldAlt } from 'react-icons/fa';
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 import { useNavigate } from 'react-router-dom';
 import api from '../api/axiosClient';
 import '../styles/SolicitarRetiro.css';
 
 export default function SolicitarRetiro() {
   const navigate = useNavigate();
-<<<<<<< HEAD
   const [monto, setMonto] = useState('');
   const [cbu, setCbu] = useState('');
-=======
   const [paso, setPaso] = useState(1); // 1: Saldo, 2: Datos destino, 3: Token 1, 4: Resumen, 5: Token 2, 6: Estado final
   const [monto, setMonto] = useState('');
   const [cbu, setCbu] = useState('');
   const [cuit, setCuit] = useState('');
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const [saldoDisponible, setSaldoDisponible] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-<<<<<<< HEAD
   const [userCuit, setUserCuit] = useState(null);
-=======
   const [retiroId, setRetiroId] = useState(null);
   const [token1, setToken1] = useState('');
   const [token2, setToken2] = useState('');
   const [datosResumen, setDatosResumen] = useState(null);
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
   useEffect(() => {
     cargarDatos();
@@ -39,11 +30,8 @@ export default function SolicitarRetiro() {
   const cargarDatos = async () => {
     try {
       setLoading(true);
-<<<<<<< HEAD
       // Obtener CUIT y saldo del usuario autenticado
-=======
       // Obtener datos del usuario autenticado
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       const userStr = localStorage.getItem('user');
       if (!userStr) {
         navigate('/login');
@@ -51,11 +39,8 @@ export default function SolicitarRetiro() {
       }
 
       const user = JSON.parse(userStr);
-<<<<<<< HEAD
       setUserCuit(user.cuit);
-=======
       setCuit(user.cuit);
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
       // Obtener saldo actual
       const { data } = await api.get(`/retiros/saldo/${user.cuit}`);
@@ -71,7 +56,6 @@ export default function SolicitarRetiro() {
     }
   };
 
-<<<<<<< HEAD
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -97,7 +81,6 @@ export default function SolicitarRetiro() {
       setLoading(true);
       const response = await api.post('/retiros/solicitar', {
         cuit: userCuit,
-=======
   const validarPaso1 = () => {
     if (!monto || isNaN(monto) || parseFloat(monto) <= 0) {
       setError('Ingrese un monto válido');
@@ -129,13 +112,11 @@ export default function SolicitarRetiro() {
       
       const response = await api.post('/retiros/solicitar', {
         cuit: cuit,
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         monto: parseFloat(monto),
         cbu: cbu
       });
 
       if (response.data.ok) {
-<<<<<<< HEAD
         setSuccess(`✅ Solicitud de retiro por $${parseFloat(monto).toLocaleString('es-AR', { minimumFractionDigits: 2 })} enviada correctamente. En espera de aprobación.`);
         setMonto('');
         
@@ -147,21 +128,17 @@ export default function SolicitarRetiro() {
     } catch (err) {
       setError(err.response?.data?.msg || 'Error al procesar la solicitud');
       console.error('Error:', err);
-=======
         setRetiroId(response.data.id);
         setPaso(3); // Ir a paso 3: Token 1
         setSuccess('Te enviamos un código a tu correo para autorizar el retiro.');
       }
     } catch (err) {
       setError(err.response?.data?.msg || 'Error al procesar la solicitud');
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     } finally {
       setLoading(false);
     }
   };
 
-<<<<<<< HEAD
-=======
   const confirmarToken1 = async () => {
     try {
       setLoading(true);
@@ -242,7 +219,6 @@ export default function SolicitarRetiro() {
     }
   };
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const formatearMoneda = (valor) => {
     return new Intl.NumberFormat('es-AR', {
       style: 'currency',
@@ -250,8 +226,6 @@ export default function SolicitarRetiro() {
     }).format(valor);
   };
 
-<<<<<<< HEAD
-=======
   const renderPaso1 = () => (
     <div className="paso-retiro">
       <div className="paso-header">
@@ -454,7 +428,6 @@ export default function SolicitarRetiro() {
     }
   };
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   if (loading && saldoDisponible === 0) {
     return (
       <div className="cargando">
@@ -471,7 +444,6 @@ export default function SolicitarRetiro() {
           <FaArrowLeft /> Volver al Wallet
         </button>
         <h1>Solicitar Retiro</h1>
-<<<<<<< HEAD
       </div>
 
       <div className="resumen-saldo">
@@ -479,7 +451,6 @@ export default function SolicitarRetiro() {
           <div className="etiqueta">Saldo Disponible</div>
           <div className="monto">{formatearMoneda(saldoDisponible)}</div>
           <div className="nota">* El retiro será procesado una vez aprobado por administrador</div>
-=======
         <div className="progreso-indicador">
           <div className={`paso-indicador ${paso >= 1 ? 'activo' : ''}`}>1</div>
           <div className={`paso-indicador ${paso >= 2 ? 'activo' : ''}`}>2</div>
@@ -487,7 +458,6 @@ export default function SolicitarRetiro() {
           <div className={`paso-indicador ${paso >= 4 ? 'activo' : ''}`}>4</div>
           <div className={`paso-indicador ${paso >= 5 ? 'activo' : ''}`}>5</div>
           <div className={`paso-indicador ${paso >= 6 ? 'activo' : ''}`}>6</div>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         </div>
       </div>
 
@@ -503,7 +473,6 @@ export default function SolicitarRetiro() {
         </div>
       )}
 
-<<<<<<< HEAD
       <form onSubmit={handleSubmit} className="formulario-retiro">
         <div className="campo-formulario">
           <label htmlFor="monto">Monto a retirar</label>
@@ -554,7 +523,6 @@ export default function SolicitarRetiro() {
           </button>
         </div>
       </form>
-=======
       {loading && paso !== 6 && (
         <div className="cargando">
           <div className="spinner"></div>
@@ -601,7 +569,6 @@ export default function SolicitarRetiro() {
           )}
         </form>
       )}
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     </div>
   );
 }

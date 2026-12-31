@@ -50,11 +50,8 @@
 
   /* Override desktop styles for mobile */
 
-<<<<<<< HEAD
-=======
   .btn-ingreso,
   .btn-retiro,
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   .btn-calculadora,
   .btn-fluxpos,
   .btn-download-excel {
@@ -75,22 +72,16 @@
     transition: all 0.3s ease !important;
     position: relative !important;
     overflow: hidden !important;
-<<<<<<< HEAD
     max-width: 80px !important;
     min-height: 85px !important;
-=======
     max-width: none !important;
     min-height: 72px !important;
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     flex: 1 !important;
     margin: 0 !important;
   }
 
-<<<<<<< HEAD
-=======
   .btn-ingreso::before,
   .btn-retiro::before,
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   .btn-calculadora::before,
   .btn-fluxpos::before,
   .btn-download-excel::before {
@@ -104,11 +95,8 @@
     transition: left 0.5s ease;
   }
 
-<<<<<<< HEAD
-=======
   .btn-ingreso:hover::before,
   .btn-retiro:hover::before,
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   .btn-calculadora:hover::before,
   .btn-fluxpos:hover::before,
   .btn-download-excel:hover::before {
@@ -685,7 +673,6 @@ body.drawer-open {
   font-size: 16px;
 }
 
-<<<<<<< HEAD
 .balance-actions {
     display: flex;
     gap: 2px;
@@ -721,7 +708,6 @@ body.drawer-open {
     transform: translateY(-2px);
     box-shadow: 0 6px 16px rgba(139, 92, 246, 0.4);
   }
-=======
 @media (min-width: 1025px) {
   .balance-actions {
       display: flex;
@@ -761,11 +747,8 @@ body.drawer-open {
       box-shadow: 0 6px 16px rgba(139, 92, 246, 0.4);
     }
 }
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
-/* =====================
    FLUXPOS (Cobro con QR)
-   ===================== */
 
 .fluxpos-modal {
   display: flex;
@@ -1054,8 +1037,6 @@ body.drawer-open {
   min-width: 160px;
 }
 
-<<<<<<< HEAD
-=======
 .btn-ingreso {
   background: #7c3aed;
   color: white;
@@ -1073,20 +1054,16 @@ body.drawer-open {
   min-width: 160px;
 }
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 .btn-retiro:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
 }
 
-<<<<<<< HEAD
-=======
 .btn-ingreso:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(139, 92, 246, 0.4);
 }
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 .btn-download-excel {
   background: #059669;
   color: white;
@@ -1801,8 +1778,6 @@ body.drawer-open {
   margin-bottom: 12px;
 }
 
-<<<<<<< HEAD
-=======
 .movimientos-header-left {
   display: flex;
   align-items: center;
@@ -1855,7 +1830,6 @@ body.drawer-open {
   box-shadow: 0 6px 16px rgba(139, 92, 246, 0.25);
 }
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 .movimientos-toolbar {
   display: flex;
   align-items: center;
@@ -1976,15 +1950,12 @@ body.drawer-open {
   margin-bottom: 4px;
 }
 
-<<<<<<< HEAD
-=======
 /* Estilo especial para ingresos aprobados */
 .movimiento-tipo[data-tipo="DEPOSIT_APPROVED"] {
   color: #10b981;
   font-weight: 700;
 }
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 .movimiento-meta {
   display: flex;
   gap: 12px;
@@ -2319,25 +2290,20 @@ body.drawer-open {
 
   /* Responsive para botones de acción */
   .balance-actions {
-<<<<<<< HEAD
     display:grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 8px;
     padding: 20px;
-=======
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
     padding: 12px;
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     border-radius: 12px;
     background: #e5e7eb;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
     border: 1px solid #d1d5db;
     margin-bottom: 15px;
-<<<<<<< HEAD
     justify-content: flex-end;
-=======
     justify-content: stretch;
     overflow: hidden;
   }
@@ -2418,7 +2384,6 @@ body.drawer-open {
   .btn-calculadora svg,
   .btn-fluxpos svg {
     font-size: 18px;
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   }
 
   .balance-card-new {
@@ -2453,8 +2418,6 @@ body.drawer-open {
     overflow: hidden;
   }
 
-<<<<<<< HEAD
-=======
   .btn-ingreso,
   .btn-retiro {
     min-width: 0;
@@ -2479,7 +2442,6 @@ body.drawer-open {
     overflow: hidden;
   }
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   .btn-calculadora::before,
   .btn-fluxpos::before,
   .btn-download-excel::before {
@@ -2494,10 +2456,7 @@ body.drawer-open {
   }
 
   .btn-ingresar-comercio:hover::before,
-<<<<<<< HEAD
-=======
   .btn-ingreso:hover::before,
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   .btn-retiro:hover::before,
   .btn-calculadora:hover::before,
   .btn-fluxpos:hover::before,
@@ -2505,22 +2464,16 @@ body.drawer-open {
     left: 100%;
   }
 
-<<<<<<< HEAD
-=======
   .btn-ingreso svg,
   .btn-retiro svg,
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   .btn-calculadora svg,
   .btn-fluxpos svg,
   .btn-download-excel svg {
     font-size: 18px;
   }
 
-<<<<<<< HEAD
-=======
   .btn-ingreso:hover,
   .btn-retiro:hover,
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   .btn-calculadora:hover,
   .btn-fluxpos:hover,
   .btn-download-excel:hover {

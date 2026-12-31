@@ -2,10 +2,7 @@ import axios from 'axios';
 
 //const baseURL = (import.meta?.env?.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
  
-<<<<<<< HEAD
 //const baseURL = ('https://fluxmediosdigitales.com/api');
-=======
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
 const baseURL = ('http://localhost:4000/api');
 
@@ -42,8 +39,6 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
-<<<<<<< HEAD
-=======
 
     if (error.response?.status === 429) {
       const path = String(window.location?.pathname || '');
@@ -61,7 +56,6 @@ api.interceptors.response.use(
       window.location.href = isAdminRoute ? '/login/admin' : '/login';
       return Promise.reject(error);
     }
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     
     if (error.response?.status === 401 && !originalRequest._retry) {
       if (isRefreshing) {

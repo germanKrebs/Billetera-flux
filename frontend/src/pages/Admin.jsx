@@ -1,12 +1,9 @@
-<<<<<<< HEAD
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiRefreshCw, FiCheck, FiEye, FiLogOut, FiPlus, FiSearch, FiUsers, FiDollarSign, FiClock, FiCheckCircle, FiXCircle, FiMinus, FiTrash, FiSettings, FiCopy, FiMail, FiX, FiTarget } from 'react-icons/fi';
-=======
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiRefreshCw, FiCheck, FiEye, FiLogOut, FiPlus, FiSearch, FiUsers, FiDollarSign, FiClock, FiCheckCircle, FiXCircle, FiMinus, FiTrash, FiSettings, FiCopy, FiMail, FiX, FiTarget, FiDownload } from 'react-icons/fi';
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 import { Tab, Tabs, TabList, TabPanel } from 'react-tabs';
 import 'react-tabs/style/react-tabs.css';
 import api from '../api/axiosClient';
@@ -19,11 +16,8 @@ import './Wallet/Wallet.css';
 export default function Admin() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState(0);
-<<<<<<< HEAD
-=======
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const TAB_SUCURSALES = 2;
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const [adminCuit, setAdminCuit] = useState(null);
   const [financingEditingActive, setFinancingEditingActive] = useState(null);
   const cuponesPendientesInFlight = useRef(false);
@@ -80,16 +74,13 @@ export default function Admin() {
     cuit: '',
     razon_social: '',
     cbu_registro: '',
-<<<<<<< HEAD
     alias: '',
-=======
     banco: '',
     alias: '',
     edad: '',
     direccion: '',
     ubicacion: '',
     sexo: '',
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     config_retiro_automatico: false,
   });
   const [editClienteError, setEditClienteError] = useState('');
@@ -108,8 +99,6 @@ export default function Admin() {
   const [calcMonto, setCalcMonto] = useState('');
   const [calcCuotas, setCalcCuotas] = useState('1');
   const [calcClienteCuit, setCalcClienteCuit] = useState('');
-<<<<<<< HEAD
-=======
   const [calcPlanApplyMsg, setCalcPlanApplyMsg] = useState('');
   const [calcPlanCards, setCalcPlanCards] = useState(() => {
     try {
@@ -120,7 +109,6 @@ export default function Admin() {
     }
   });
   const [calcAddPlanSelected, setCalcAddPlanSelected] = useState('');
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const [calcHistory, setCalcHistory] = useState([]);
   const [calcHistoryLoading, setCalcHistoryLoading] = useState(false);
   const [calcHistoryError, setCalcHistoryError] = useState('');
@@ -131,8 +119,6 @@ export default function Admin() {
   const [cargandoRetiros, setCargandoRetiros] = useState(false);
   const [retirosProcesoID, setRetirosProcesoID] = useState(null);
 
-<<<<<<< HEAD
-=======
   // Estados para depósitos (ingresos)
   const [depositosPendientes, setDepositosPendientes] = useState([]);
   const [depositosAprobados, setDepositosAprobados] = useState([]);
@@ -140,7 +126,6 @@ export default function Admin() {
   const [depositosProcesoId, setDepositosProcesoId] = useState(null);
   const [depositosError, setDepositosError] = useState('');
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   // Estados para cupones
   const [showFormCupon, setShowFormCupon] = useState(false);
   const [showCuponesMasivos, setShowCuponesMasivos] = useState(false);
@@ -172,10 +157,7 @@ export default function Admin() {
   const [terminales, setTerminales] = useState([]);
   const [sendingCuponEmailId, setSendingCuponEmailId] = useState(null);
   const [totalLiquidadoCliente, setTotalLiquidadoCliente] = useState(0);
-<<<<<<< HEAD
-=======
   const [cuponCbuTouched, setCuponCbuTouched] = useState(false);
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
   // Estados para ajustes negativos
   const [showFormAjuste, setShowFormAjuste] = useState(false);
@@ -238,8 +220,6 @@ export default function Admin() {
     return formatter.format(new Date());
   }, []);
 
-<<<<<<< HEAD
-=======
   const CALC_PLAN_TEMPLATES = useMemo(
     () => [
       'QR INTEROPETABLE 3.0',
@@ -322,7 +302,6 @@ export default function Admin() {
     window.setTimeout(() => setCalcPlanApplyMsg(''), 2500);
   };
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const registerHistorial = useCallback((fecha, total) => {
     if (!fecha) return;
     const entry = { fecha, total: Number(total) || 0 };
@@ -345,8 +324,6 @@ export default function Admin() {
       if (storedDate && storedDate !== hoyISO) {
         registerHistorial(storedDate, storedTotal);
       }
-<<<<<<< HEAD
-=======
 
       let snapshotTotal = null;
       try {
@@ -358,7 +335,6 @@ export default function Admin() {
         snapshotTotal = null;
       }
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       const params = new URLSearchParams();
       params.append('tipo_movimiento', 'CUPON');
       params.append('fechaDesde', hoyISO);
@@ -368,7 +344,6 @@ export default function Admin() {
 
       const res = await api.get(`/transacciones?${params.toString()}`);
       const rows = res?.data?.data || [];
-<<<<<<< HEAD
       console.log('[Estadísticas] Raw rows:', rows.length, rows.slice(0, 3));
       console.log('[Estadísticas] All rows with CUPON:', rows.filter(r => String(r.tipo_movimiento || '').toUpperCase() === 'CUPON'));
       const total = (Array.isArray(rows) ? rows : [])
@@ -380,7 +355,6 @@ export default function Admin() {
         .reduce((acc, mov) => {
           const nombre = mov?.nombre_cliente || mov?.razon_social || mov?.cuit || 'Cliente';
           acc[nombre] = (acc[nombre] || 0) + (Number(mov?.neto ?? mov?.monto ?? 0) || 0);
-=======
             const computedTotal = (Array.isArray(rows) ? rows : [])
         .filter((mov) => ['APROBADO', 'PAGADO'].includes(String(mov?.estado || '').toUpperCase()))
         .reduce((acc, mov) => {
@@ -409,18 +383,14 @@ export default function Admin() {
           const neto = Number(mov?.neto ?? mov?.monto ?? 0) || 0;
           const delta = tipo === 'CUPON' ? Math.abs(neto) : tipo === 'INGRESO' ? neto : 0;
           acc[nombre] = (acc[nombre] || 0) + delta;
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
           return acc;
         }, {});
       const series = Object.entries(grouped)
         .map(([label, value]) => ({ label, value }))
         .sort((a, b) => b.value - a.value);
-<<<<<<< HEAD
       console.log('[Estadísticas] Series:', series);
       setLiquidacionClientesSeries(series);
-=======
             setLiquidacionClientesSeries(series);
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       localStorage.setItem('admin_liquidacion_fecha', hoyISO);
       localStorage.setItem('admin_liquidacion_total', String(total));
       registerHistorial(hoyISO, total);
@@ -433,7 +403,6 @@ export default function Admin() {
       // Retry logic for 429 errors
       if (error.response?.status === 429 && retryCount < 3) {
         const delay = Math.pow(2, retryCount) * 1000; // 1s, 2s, 4s
-<<<<<<< HEAD
         alert('Has realizado demasiadas solicitudes para las estadísticas. Reintentando en unos segundos...');
         console.log(`[Estadísticas] Reintentando en ${delay}ms (intento ${retryCount + 1}/3)`);
         setTimeout(() => fetchLiquidacionDiariaTotal(retryCount + 1), delay);
@@ -444,13 +413,11 @@ export default function Admin() {
       } else {
         setLiquidacionDiariaError('No se pudo cargar la liquidación diaria total.');
       }
-=======
                 setTimeout(() => fetchLiquidacionDiariaTotal(retryCount + 1), delay);
         return;
       }
       
       setLiquidacionDiariaError('No se pudo cargar la liquidación diaria total.');
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     } finally {
       setLiquidacionDiariaLoading(false);
       fetchLiquidacionInFlight.current = false;
@@ -635,15 +602,12 @@ export default function Admin() {
             comision_flux_pct: pctFlux,
             conciliacion_bancaria_pct: pctConc,
             iva_comision_flux_pct: pctIvaFlux,
-<<<<<<< HEAD
             fecha_transaccion: formatDateTimeForAPI(cuponForm.fecha_transaccion),
           });
-=======
             cbu_cvu: String(cuponForm.cbu_cvu || '').trim() || null,
             fecha_transaccion: formatDateTimeForAPI(cuponForm.fecha_transaccion),
           });
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
           if (res?.data?.ok) {
             results.push({ ok: true, bruto: it.bruto, id: res?.data?.id, codigo_cupon: res?.data?.codigo_cupon, raw: it.raw });
           } else {
@@ -681,11 +645,8 @@ export default function Admin() {
       setErrorCupon('');
       setSuccessCupon('');
       setSendingCuponEmailId(cupon.id);
-<<<<<<< HEAD
       const res = await api.post('/transacciones/cupon/enviar-email', { id: cupon.id });
-=======
       const res = await api.post('/transacciones/cupon/enviar-email', { id: cupon.id, force: true });
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       if (res?.data?.ok) {
         setSuccessCupon(res?.data?.msg || 'Cupón enviado al correo.');
       } else {
@@ -775,10 +736,8 @@ export default function Admin() {
     }
   };
 
-<<<<<<< HEAD
 function SucursalesAdmin({ clienteId }) {
   const [sucursales, setSucursales] = useState([]);
-=======
   const getRetiroEstadoLabel = (estado) => {
     const st = String(estado || '').trim().toUpperCase();
     if (st === 'APPROVED') return 'APROBADO';
@@ -789,15 +748,12 @@ function SucursalesAdmin({ clienteId }) {
 function SucursalesAdmin({ clienteId }) {
   const [sucursales, setSucursales] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const [nombre, setNombre] = useState('');
   const [direccion, setDireccion] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-<<<<<<< HEAD
-=======
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
@@ -809,7 +765,6 @@ function SucursalesAdmin({ clienteId }) {
     }
   };
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const fetchSucursales = useCallback(async () => {
     if (!clienteId) return;
     setLoading(true);
@@ -854,11 +809,8 @@ function SucursalesAdmin({ clienteId }) {
     }
   };
 
-<<<<<<< HEAD
   const handleDeleteSucursal = async (id) => {
-=======
   const deleteSucursal = async (id) => {
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     if (!window.confirm('¿Eliminar sucursal?')) return;
     setError('');
     setSuccess('');
@@ -889,7 +841,6 @@ function SucursalesAdmin({ clienteId }) {
     }
   }, [minimizado, nombre, direccion, sucursales, error, success, loading]);
   return (
-<<<<<<< HEAD
     <div className="sucursales-admin-form" style={{ background: '#fff', borderRadius: 8, boxShadow: '0 2px 8px #0001', padding: 24, marginBottom: 32 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <h3 style={{ margin: 0, color: '#2a2a2a' }}>Gestión de sucursales</h3>
@@ -901,7 +852,6 @@ function SucursalesAdmin({ clienteId }) {
         >
           <span style={{ display: 'inline-block', transition: 'transform 0.3s' }}>▼</span>
         </button>
-=======
     <div className="sucursales-admin-form" style={{ background: '#fff', borderRadius: 8, border: '1px solid #000', boxShadow: '0 2px 8px #0001', padding: 24, marginBottom: 32 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <h3 style={{ margin: 0, color: '#2a2a2a' }}>Gestión de sucursales</h3>
@@ -945,7 +895,6 @@ function SucursalesAdmin({ clienteId }) {
             <span style={{ display: 'inline-block', transition: 'transform 0.3s' }}>▼</span>
           </button>
         </div>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       </div>
       <div
         ref={contentRef}
@@ -971,11 +920,8 @@ function SucursalesAdmin({ clienteId }) {
         </form>
         {error && <div className="error-message">{error}</div>}
         {success && <div className="success-message">{success}</div>}
-<<<<<<< HEAD
         <div style={{ borderTop: '1px solid #eee', margin: '24px 0 16px 0' }} />
-=======
         <div style={{ borderTop: '1px solid #000', margin: '24px 0 16px 0' }} />
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         <h4 style={{ margin: 0, color: '#444' }}>Listado de sucursales</h4>
         {loading ? <div>Cargando...</div> : (
           <table className="transactions-table" style={{ marginTop: 8 }}>
@@ -987,31 +933,22 @@ function SucursalesAdmin({ clienteId }) {
               </tr>
             </thead>
             <tbody>
-<<<<<<< HEAD
               {sucursales.length > 0 ? sucursales.map(suc => (
-=======
               {sucursales.map((suc) => (
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                 <tr key={suc.id}>
                   <td>{suc.nombre}</td>
                   <td>{suc.direccion}</td>
                   <td>
-<<<<<<< HEAD
                     <button className="btn-icon danger" title="Eliminar" onClick={() => handleDeleteSucursal(suc.id)}>
-=======
                     <button className="btn-icon danger" title="Eliminar" onClick={() => deleteSucursal(suc.id)}>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                       <FiTrash />
                     </button>
                   </td>
                 </tr>
-<<<<<<< HEAD
               )) : (
                 <tr><td colSpan="4">No hay sucursales registradas</td></tr>
               )}
-=======
               ))}
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
             </tbody>
           </table>
         )}
@@ -1047,11 +984,8 @@ function SucursalesAdmin({ clienteId }) {
     fetchRetirosPendientes();
     fetchRetirosHistorico();
     fetchSolicitudesRetiro();
-<<<<<<< HEAD
-=======
     fetchDepositosPendientes();
     fetchDepositosAprobados();
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   }, []);
 
   useEffect(() => {
@@ -1489,10 +1423,7 @@ function SucursalesAdmin({ clienteId }) {
         nombre: cliente.nombre || cliente.razon_social || 'Cliente sin nombre',
         razon_social: cliente.razon_social,
         cbu_registro: cliente.cbu_registro || '',
-<<<<<<< HEAD
-=======
         wallet_mode: cliente.wallet_mode || '',
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         email: '', 
         saldo: 0,
         retiroAutomatico: cliente.config_retiro_automatico || false,
@@ -1513,10 +1444,8 @@ function SucursalesAdmin({ clienteId }) {
       cuit: cliente.cuit || '',
       razon_social: cliente.razon_social || cliente.nombre || '',
       cbu_registro: cliente.cbu_registro || '',
-<<<<<<< HEAD
       alias: cliente.alias || '',
       config_retiro_automatico: Boolean(cliente.config_retiro_automatico),
-=======
       banco: cliente.banco || '',
       alias: cliente.alias || '',
       edad: cliente.edad ?? '',
@@ -1524,7 +1453,6 @@ function SucursalesAdmin({ clienteId }) {
       ubicacion: cliente.ubicacion || '',
       sexo: cliente.sexo || '',
       config_retiro_automatico: !!cliente.config_retiro_automatico,
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     });
     setEditClienteError('');
     setEditClienteSuccess('');
@@ -1549,24 +1477,19 @@ function SucursalesAdmin({ clienteId }) {
         cuit: editClienteForm.cuit,
         razon_social: editClienteForm.razon_social,
         cbu_registro: editClienteForm.cbu_registro,
-<<<<<<< HEAD
         alias: editClienteForm.alias,
-=======
         banco: editClienteForm.banco,
         alias: editClienteForm.alias,
         edad: editClienteForm.edad === '' ? null : Number(editClienteForm.edad),
         direccion: editClienteForm.direccion,
         ubicacion: editClienteForm.ubicacion,
         sexo: editClienteForm.sexo,
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         config_retiro_automatico: editClienteForm.config_retiro_automatico,
       });
       setEditClienteSuccess('Cliente actualizado correctamente');
       await fetchClientes();
-<<<<<<< HEAD
     } catch (error) {
       setEditClienteError(error.response?.data?.msg || 'Error al actualizar cliente');
-=======
 
       setClienteSeleccionado((prev) => {
         if (!prev) return prev;
@@ -1575,7 +1498,6 @@ function SucursalesAdmin({ clienteId }) {
       });
     } catch (error) {
       setEditClienteError(error?.response?.data?.msg || 'Error actualizando cliente');
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     } finally {
       setEditClienteLoading(false);
     }
@@ -1645,9 +1567,7 @@ function SucursalesAdmin({ clienteId }) {
     try {
       setCargandoRetiros(true);
       const { data } = await api.get('/retiros/pendientes');
-<<<<<<< HEAD
       setRetirosPendientes(data.data || []);
-=======
       const rows = data.data || [];
       const allowed = new Set(['VALIDATION', 'PROCESSING', 'PENDIENTE_TOKEN', 'PENDIENTE_TOKEN2']);
       const filtered = (Array.isArray(rows) ? rows : []).filter((r) => {
@@ -1655,7 +1575,6 @@ function SucursalesAdmin({ clienteId }) {
         return allowed.has(estado);
       });
       setRetirosPendientes(filtered);
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     } catch (error) {
       console.error('Error al cargar retiros pendientes:', error);
     } finally {
@@ -1663,8 +1582,6 @@ function SucursalesAdmin({ clienteId }) {
     }
   };
 
-<<<<<<< HEAD
-=======
   // FUNCIONES PARA DEPÓSITOS (INGRESOS)
   const fetchDepositosPendientes = async () => {
     try {
@@ -1754,16 +1671,12 @@ function SucursalesAdmin({ clienteId }) {
     }
   };
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const fetchRetirosHistorico = async () => {
     try {
       const { data } = await api.get('/retiros/historico');
       const rows = data.data || [];
-<<<<<<< HEAD
       const allowed = new Set(['PAGADO', 'RECHAZADO', 'APROBADO']);
-=======
       const allowed = new Set(['APPROVED', 'REJECTED']);
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       const filtered = (Array.isArray(rows) ? rows : []).filter((r) => {
         const estado = String(r?.estado || '').toUpperCase();
         return allowed.has(estado);
@@ -1948,13 +1861,11 @@ function SucursalesAdmin({ clienteId }) {
         setTotalLiquidadoCliente(0);
         return;
       }
-<<<<<<< HEAD
       const res = await api.get(`/transacciones?tipo_movimiento=CUPON&cuit=${encodeURIComponent(cuit)}`);
       const data = res?.data?.data || [];
       const suma = (Array.isArray(data) ? data : [])
         .filter(m => ['APROBADO', 'PAGADO'].includes(String(m.estado || '').toUpperCase()))
         .reduce((s, m) => s + (Number(m.neto) || 0), 0);
-=======
       const hoyISO = getArgentinaISODate();
       const params = new URLSearchParams();
       params.append('cuit', cuit);
@@ -1973,7 +1884,6 @@ function SucursalesAdmin({ clienteId }) {
           if (tipo === 'INGRESO') return acc + neto;
           return acc;
         }, 0);
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       setTotalLiquidadoCliente(suma);
     } catch (e) {
       console.error('Error al calcular total liquidado:', e);
@@ -2049,8 +1959,6 @@ function SucursalesAdmin({ clienteId }) {
     return digits;
   };
 
-<<<<<<< HEAD
-=======
   const resolverCbuAcreditacion = useCallback(
     ({ cuit }) => {
       if (!cuit) return '';
@@ -2062,7 +1970,6 @@ function SucursalesAdmin({ clienteId }) {
     [clientes]
   );
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const handleCuponChange = (e) => {
     const { name, value } = e.target;
     if (name === 'porcentaje_autocomplete_pct') {
@@ -2079,25 +1986,19 @@ function SucursalesAdmin({ clienteId }) {
       setCuponForm(prev => ({ ...prev, [name]: pctValue }));
       return;
     }
-<<<<<<< HEAD
-=======
     if (name === 'cbu_cvu') {
       setCuponCbuTouched(true);
       const digits = String(value ?? '').replace(/\D/g, '').slice(0, 22);
       setCuponForm(prev => ({ ...prev, cbu_cvu: digits }));
       return;
     }
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     setCuponForm(prev => ({ ...prev, [name]: value }));
   };
 
   const handleCuitCuponChange = (e) => {
     const cuit = e.target.value;
     const cliente = clientes.find(x => String(x.cuit) === String(cuit));
-<<<<<<< HEAD
-=======
     setCuponCbuTouched(false);
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     setCuponForm(prev => ({
       ...prev,
       cuit,
@@ -2121,8 +2022,6 @@ function SucursalesAdmin({ clienteId }) {
     }
   };
 
-<<<<<<< HEAD
-=======
   const handleTerminalChange = (e) => {
     const terminal_id = e.target.value;
     setCuponForm(prev => ({ ...prev, terminal_id }));
@@ -2140,7 +2039,6 @@ function SucursalesAdmin({ clienteId }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cuponCbuTouched, cuponForm.cuit, resolverCbuAcreditacion]);
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const handleCrearCupon = async (e) => {
     e.preventDefault();
     setErrorCupon('');
@@ -2185,11 +2083,8 @@ function SucursalesAdmin({ clienteId }) {
 
     try {
       setCargandoCupones(true);
-<<<<<<< HEAD
       const response = await api.post('/transacciones/crear-cupon', {
-=======
             const response = await api.post('/transacciones/crear-cupon', {
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         cuit: cuponForm.cuit,
         sucursal_id: cuponForm.sucursal_id,
         terminal_id: cuponForm.terminal_id,
@@ -2199,17 +2094,14 @@ function SucursalesAdmin({ clienteId }) {
         comision_flux_pct: pctFlux,
         conciliacion_bancaria_pct: pctConc,
         iva_comision_flux_pct: pctIvaFlux,
-<<<<<<< HEAD
         fecha_transaccion: formatDateTimeForAPI(cuponForm.fecha_transaccion)
       });
 
-=======
         cbu_cvu: String(cuponForm.cbu_cvu || '').trim() || null,
         fecha_transaccion: formatDateTimeForAPI(cuponForm.fecha_transaccion)
       });
 
       
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       if (response.data.ok) {
         const codigo = response.data.codigo_cupon ? ` • Código: ${response.data.codigo_cupon}` : '';
         const destino = response.data.cbu_cvu ? ` • Acreditado en: ${formatCbuCvu(response.data.cbu_cvu)}` : '';
@@ -2239,10 +2131,7 @@ function SucursalesAdmin({ clienteId }) {
           cbu_cvu: '',
           fecha_transaccion: new Date().toISOString().slice(0, 16)
         });
-<<<<<<< HEAD
-=======
         setCuponCbuTouched(false);
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         setShowFormCupon(false);
         fetchCuponesPendientes();
         fetchCuponesHistorico();
@@ -2263,15 +2152,12 @@ function SucursalesAdmin({ clienteId }) {
         fetchCuponesPendientes();
         fetchCuponesHistorico();
         fetchMovimientos();
-<<<<<<< HEAD
         // Enviar cupón por email después de aprobarlo
         try {
           await api.post('/transacciones/cupon/enviar-email', { id: idMovimiento });
         } catch (emailError) {
           console.error('Error al enviar cupón por email tras aprobar:', emailError);
         }
-=======
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       }
     } catch (error) {
       setErrorCupon('Error al aprobar cupón: ' + (error.response?.data?.msg || error.message));
@@ -2289,11 +2175,8 @@ function SucursalesAdmin({ clienteId }) {
       setCargandoCupones(true);
       const response = await api.post('/transacciones/aprobar-todos-cupones');
       if (response.data.ok) {
-<<<<<<< HEAD
         setSuccessCupon(response.data.msg || 'Todos los cupones fueron aprobados exitosamente');
-=======
         setSuccessCupon(response.data.msg || 'Cupones aprobados exitosamente');
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         fetchCuponesPendientes();
         fetchCuponesHistorico();
         fetchMovimientos();
@@ -2610,7 +2493,6 @@ function SucursalesAdmin({ clienteId }) {
 
   // Cargar clientes al montar el componente
   useEffect(() => {
-<<<<<<< HEAD
     if (activeTab === 1 || activeTab === 2 || activeTab === 4 || activeTab === 7 || activeTab === 8 || activeTab === 9) { 
       fetchClientes();
     }
@@ -2629,7 +2511,6 @@ function SucursalesAdmin({ clienteId }) {
       fetchCuponesEliminadosAdmin();
     }
     if (activeTab === 10) {
-=======
     // tabs that need the list of clients
     // 1 = Clientes, 3 = Ajustes, 5 = Ingresos, 6 = Cupones,
     // 8 = Notificaciones, 9 = Calculadora, 10 = Administrar clientes
@@ -2659,7 +2540,6 @@ function SucursalesAdmin({ clienteId }) {
       fetchCuponesEliminadosAdmin();
     }
     if (activeTab === 12) { // Estadísticas
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       fetchLiquidacionDiariaTotal();
     }
   }, [activeTab, fetchLiquidacionDiariaTotal]);
@@ -2727,8 +2607,6 @@ function SucursalesAdmin({ clienteId }) {
       <div className="admin-header">
         <h1>Panel de Administración</h1>
         <div className="header-actions">
-<<<<<<< HEAD
-=======
           <button
             type="button"
             className="admin-sidebar-toggle"
@@ -2737,7 +2615,6 @@ function SucursalesAdmin({ clienteId }) {
           >
             <FiSettings />
           </button>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
           <button onClick={handleLogout} className="logout-btn">
             <FiLogOut /> Cerrar Sesión
           </button>
@@ -2745,7 +2622,6 @@ function SucursalesAdmin({ clienteId }) {
       </div>
 
       <Tabs selectedIndex={activeTab} onSelect={(index) => setActiveTab(index)}>
-<<<<<<< HEAD
         <TabList>
           <Tab><FiDollarSign /> Movimientos</Tab>
           <Tab><FiUsers /> Clientes</Tab>
@@ -2761,7 +2637,6 @@ function SucursalesAdmin({ clienteId }) {
         </TabList>
 
         <TabPanel><br></br>
-=======
         {sidebarOpen && (
           <button
             type="button"
@@ -2804,7 +2679,6 @@ function SucursalesAdmin({ clienteId }) {
 
           <div className="admin-tab-content">
             <TabPanel><br></br>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
           <div className="filters">
             <form onSubmit={handleFiltroSubmit} className="filter-form">
               <div className="form-group">
@@ -2975,10 +2849,7 @@ function SucursalesAdmin({ clienteId }) {
                     <div 
                       key={cliente.id} 
                       className={`cliente-card ${clienteSeleccionado?.id === cliente.id ? 'cliente-seleccionado' : ''}`}
-<<<<<<< HEAD
-=======
                       onClick={() => handleSeleccionarCliente(cliente)}
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                     >
                       <div className="cliente-header">
                         <h4 className="cliente-nombre">{cliente.nombre}</h4>
@@ -2994,11 +2865,9 @@ function SucursalesAdmin({ clienteId }) {
                           <FiUsers />
                           <span>CUIT: <code>{cliente.cuit}</code></span>
                         </div>
-<<<<<<< HEAD
                       </div>
                       
                       <div className="cliente-acciones">
-=======
                         <div className='cliente-info-item'>
                           <FiUsers />
                           <span>
@@ -3025,24 +2894,20 @@ function SucursalesAdmin({ clienteId }) {
                         >
                           <FiEye size={14} /> Editar datos
                         </button>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                         <button 
                           className="btn-ver-movimientos"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleSeleccionarCliente(cliente);
                             fetchMovimientosCliente(cliente.cuit);
-<<<<<<< HEAD
                           }}
                         >
                           <FiEye size={14} /> Administrar Sucuarsales o terminales
-=======
                             setActiveTab(TAB_SUCURSALES);
                             setSidebarOpen(false);
                           }}
                         >
                           <FiSettings size={14} /> Sucursales / Terminales
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                         </button>
                       </div>
                     </div>
@@ -3052,8 +2917,6 @@ function SucursalesAdmin({ clienteId }) {
                 <div className="no-clients">No se encontraron clientes registrados</div>
               )}
             </div>
-<<<<<<< HEAD
-=======
 
             {editClienteId && (
               <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 16, marginTop: 16 }}>
@@ -3142,7 +3005,6 @@ function SucursalesAdmin({ clienteId }) {
                 </form>
               </div>
             )}
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
             
             {clienteSeleccionado && (
               <div className="movimientos-cliente" style={{ background: '#f6f7fa', border: '1.5px solid #e0e2e7', borderRadius: 12, padding: 24, marginBottom: 32, marginTop: 16 }}>
@@ -3252,7 +3114,6 @@ function SucursalesAdmin({ clienteId }) {
               </button>
             </div>
           )}
-<<<<<<< HEAD
 
           <div style={{ marginTop: '2rem' }}>
             <h3>Gestión de sucursales</h3>
@@ -3262,8 +3123,6 @@ function SucursalesAdmin({ clienteId }) {
           <div style={{ marginTop: '2rem' }}>
             <TerminalesAdmin clienteId={clienteSeleccionado.id} />
           </div>
-=======
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         </div>
       </div>
     )}
@@ -3271,8 +3130,6 @@ function SucursalesAdmin({ clienteId }) {
 </TabPanel>
 
 <TabPanel>
-<<<<<<< HEAD
-=======
   <div className="transactions-container">
     <div className="table-header">
       <h2>Sucursales y Terminales</h2>
@@ -3320,7 +3177,6 @@ function SucursalesAdmin({ clienteId }) {
 </TabPanel>
 
 <TabPanel>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   <h2>Ajustes Negativos</h2>
   <div className="ajuste-negativo-section">
     {!showFormAjuste ? (
@@ -3406,7 +3262,6 @@ function SucursalesAdmin({ clienteId }) {
                 name="descripcion"
                 value={ajusteForm.descripcion}
                 onChange={handleAjusteChange}
-<<<<<<< HEAD
                 placeholder="Agregue detalles adicionales sobre el ajuste"
                 rows="3"
               />
@@ -3434,7 +3289,6 @@ function SucursalesAdmin({ clienteId }) {
       </div>
     )}
   </div>
-=======
                 placeholder="Detalle (opcional)"
               />
             </div>
@@ -3463,7 +3317,6 @@ function SucursalesAdmin({ clienteId }) {
         </div>
       )}
     </div>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   <div className="tab-content">
     <div className="filters">
       <form
@@ -3639,11 +3492,8 @@ function SucursalesAdmin({ clienteId }) {
                   <td><code>{retiro.cbu?.slice(-4) || 'N/A'}</code></td>
                   <td>{new Date(retiro.solicitado_at).toLocaleDateString('es-AR')}</td>
                   <td>
-<<<<<<< HEAD
                     <span className="badge badge-pendiente">{retiro.estado}</span>
-=======
                     <span className="badge badge-pendiente">{getRetiroEstadoLabel(retiro.estado)}</span>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                   </td>
                   <td>
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -3721,11 +3571,8 @@ function SucursalesAdmin({ clienteId }) {
                   <td><code>{retiro.cbu?.slice(-4) || 'N/A'}</code></td>
                   <td>
                     <span className={`badge badge-${(retiro.estado || 'desconocido').toLowerCase()}`}>
-<<<<<<< HEAD
                       {retiro.estado || 'Desconocido'}
-=======
                       {getRetiroEstadoLabel(retiro.estado)}
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                     </span>
                   </td>
                   <td>{new Date(retiro.solicitado_at).toLocaleDateString('es-AR')}</td>
@@ -3755,8 +3602,6 @@ function SucursalesAdmin({ clienteId }) {
 
 </TabPanel>
 
-<<<<<<< HEAD
-=======
 {/* PESTAÑA INGRESOS (DEPÓSITOS) */}
 <TabPanel>
   <div className="retiros-content">
@@ -3925,7 +3770,6 @@ function SucursalesAdmin({ clienteId }) {
   </div>
 </TabPanel>
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 {/* PESTAÑA CUPONES */}
 <TabPanel>
   <div className="cupones-content">
@@ -3967,21 +3811,15 @@ function SucursalesAdmin({ clienteId }) {
           style={{ width: 'min(640px, calc(100vw - 32px))', maxHeight: '80vh', overflowY: 'auto' }}
         >
           <h3 style={{ marginTop: 0 }}>Cupones masivos</h3>
-<<<<<<< HEAD
           <div style={{ color: '#64748b', fontWeight: 700, marginBottom: 10 }}>
-=======
           <div style={{ color: '#ffff', fontWeight: 700, marginBottom: 10 }}>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
             Completá los campos del cupón y luego pegá los montos (uno por línea).
           </div>
 
           <div className="form-grid" style={{ marginBottom: 10 }}>
             <div className="form-group">
-<<<<<<< HEAD
               <label>CUIT Cliente *</label>
-=======
               <label style={{ color: '#ffff' }}>CUIT Cliente *</label>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
               <select
                 name="cuit"
                 value={cuponForm.cuit}
@@ -3997,11 +3835,8 @@ function SucursalesAdmin({ clienteId }) {
             </div>
 
             <div className="form-group">
-<<<<<<< HEAD
               <label>Sucursal *</label>
-=======
               <label style={{ color: '#ffff' }}>Sucursal *</label>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
               <select
                 name="sucursal_id"
                 value={cuponForm.sucursal_id}
@@ -4018,19 +3853,16 @@ function SucursalesAdmin({ clienteId }) {
             </div>
 
             <div className="form-group">
-<<<<<<< HEAD
               <label>Terminal *</label>
               <select
                 name="terminal_id"
                 value={cuponForm.terminal_id}
                 onChange={handleCuponChange}
-=======
               <label style={{ color: '#ffff' }}>Terminal *</label>
               <select
                 name="terminal_id"
                 value={cuponForm.terminal_id}
                 onChange={handleTerminalChange}
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                 disabled={!cuponForm.sucursal_id}
               >
                 <option value="">Seleccionar terminal...</option>
@@ -4042,10 +3874,8 @@ function SucursalesAdmin({ clienteId }) {
               </select>
             </div>
 
-<<<<<<< HEAD
             <div className="form-group">
               <label>OTROS (%)</label>
-=======
             <div className="form-group" style={{ gridColumn: '1 / -1' }}>
               <label style={{ color: '#ffff' }}>ACREDITADO EN CBU/CVU</label>
               <input
@@ -4060,7 +3890,6 @@ function SucursalesAdmin({ clienteId }) {
 
             <div className="form-group">
               <label style={{ color: '#ffff' }}>OTROS (%)</label>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
               <input
                 type="number"
                 name="otros"
@@ -4073,11 +3902,8 @@ function SucursalesAdmin({ clienteId }) {
             </div>
 
             <div className="form-group">
-<<<<<<< HEAD
               <label>COMISION FLUX (%)</label>
-=======
               <label style={{ color: '#ffff' }}>COMISION FLUX (%)</label>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
               <input
                 type="number"
                 name="comision_flux_pct"
@@ -4090,11 +3916,8 @@ function SucursalesAdmin({ clienteId }) {
             </div>
 
             <div className="form-group">
-<<<<<<< HEAD
               <label>CONSILIACION BANCARIA (%)</label>
-=======
               <label style={{ color: '#ffff' }}>CONSILIACION BANCARIA (%)</label>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
               <input
                 type="number"
                 name="conciliacion_bancaria_pct"
@@ -4107,11 +3930,8 @@ function SucursalesAdmin({ clienteId }) {
             </div>
 
             <div className="form-group">
-<<<<<<< HEAD
               <label>IVA COMISIÓN FLUX (%)</label>
-=======
               <label style={{ color: '#ffff' }}>IVA COMISIÓN FLUX (%)</label>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
               <input
                 type="number"
                 name="iva_comision_flux_pct"
@@ -4124,11 +3944,8 @@ function SucursalesAdmin({ clienteId }) {
             </div>
 
             <div className="form-group" style={{ gridColumn: '1 / -1' }}>
-<<<<<<< HEAD
               <label>Detalle (es para todos los cupones)</label>
-=======
               <label style={{ color: '#ffff' }}>Detalle (es para todos los cupones)</label>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
               <input
                 type="text"
                 name="detalle_cupon"
@@ -4140,11 +3957,8 @@ function SucursalesAdmin({ clienteId }) {
             </div>
 
             <div className="form-group">
-<<<<<<< HEAD
               <label>FECHA, HORA</label>
-=======
               <label style={{ color: '#ffff' }}>FECHA, HORA</label>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
               <input
                 type="datetime-local"
                 name="fecha_transaccion"
@@ -4303,11 +4117,8 @@ function SucursalesAdmin({ clienteId }) {
               <select 
                 name="terminal_id"
                 value={cuponForm.terminal_id}
-<<<<<<< HEAD
                 onChange={handleCuponChange}
-=======
                 onChange={handleTerminalChange}
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                 disabled={!cuponForm.sucursal_id}
                 required
               >
@@ -4427,12 +4238,10 @@ function SucursalesAdmin({ clienteId }) {
               <label>ACREDITADO EN CBU/CVU</label>
               <input
                 type="text"
-<<<<<<< HEAD
                 value={formatCbuCvu(cuponForm.cbu_cvu) || '(sin CBU/CVU en registro del cliente)'}
                 readOnly
               />
               <small>Se copia automáticamente desde el registro del cliente.</small>
-=======
                 name="cbu_cvu"
                 value={cuponForm.cbu_cvu}
                 onChange={handleCuponChange}
@@ -4440,7 +4249,6 @@ function SucursalesAdmin({ clienteId }) {
                 inputMode="numeric"
               />
               <small>Se toma desde la sucursal/terminal seleccionada (si no hay asignación, usa el CBU del cliente).</small>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
             </div>
 
             <div className="form-group" style={{ gridColumn: '1 / -1' }}>
@@ -5011,11 +4819,9 @@ function SucursalesAdmin({ clienteId }) {
 </TabPanel>
 
 {showRetiroConfirmModal && (
-<<<<<<< HEAD
   <div className="modal-overlay">
     <div className={`modal-confirm retiro-confirm ${retiroConfirmAction === 'rechazar' ? 'is-danger' : 'is-success'}`}>
       <h3>
-=======
   <div className="modal-overlay" onClick={closeRetiroConfirmModal}>
     <div
       className={`modal-confirm retiro-confirm ${retiroConfirmAction === 'rechazar' ? 'is-danger' : 'is-success'}`}
@@ -5023,16 +4829,12 @@ function SucursalesAdmin({ clienteId }) {
       style={{ width: 'min(560px, calc(100vw - 32px))', padding: 20, borderRadius: 14, background: '#fff', boxShadow: '0 18px 70px rgba(0,0,0,0.35)' }}
     >
       <h3 style={{ margin: 0, marginBottom: 10, color: '#111827', fontSize: 18, fontWeight: 900 }}>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         {retiroConfirmAction === 'rechazar'
           ? '¿Estas seguro de que quieres rechazar el retiro solicitado?'
           : '¿Estas seguro que quieres aceptar el retiro solicitado?'}
       </h3>
-<<<<<<< HEAD
       <p>
-=======
       <p style={{ marginTop: 0, marginBottom: 12, color: '#374151', fontSize: 13, lineHeight: 1.35 }}>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         ID del cliente: <strong>{retiroConfirmSolicitud?.cliente_id}</strong>
         {' • '}
         CUIT: <strong>{retiroConfirmSolicitud?.cuit}</strong>
@@ -5043,10 +4845,7 @@ function SucursalesAdmin({ clienteId }) {
           value={retiroConfirmMotivo}
           onChange={(e) => setRetiroConfirmMotivo(e.target.value)}
           rows={3}
-<<<<<<< HEAD
-=======
           style={{ width: '100%', boxSizing: 'border-box', padding: 10, borderRadius: 12, border: '1px solid #e5e7eb', outline: 'none', resize: 'vertical', fontSize: 13, marginBottom: 10 }}
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         />
       )}
       <div className="modal-actions">
@@ -5236,8 +5035,6 @@ function SucursalesAdmin({ clienteId }) {
   <div style={{ maxWidth: 980 }}>
     <h2 style={{ marginTop: 0 }}>Calculadora de Ventas</h2>
 
-<<<<<<< HEAD
-=======
     <div style={{
       marginBottom: 14,
       padding: 14,
@@ -5336,14 +5133,12 @@ function SucursalesAdmin({ clienteId }) {
       </div>
     </div>
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     {calcClienteCuit && (
       <div style={{ marginBottom: 10, color: '#475569', fontWeight: 700 }}>
         Cliente seleccionado: {(clientes || []).find(c => String(c.cuit) === String(calcClienteCuit))?.nombre || 'Cliente'} ({calcClienteCuit})
       </div>
     )}
 
-<<<<<<< HEAD
     <div className="calculadora-container" style={{ maxWidth: 520 }}>
       <div className="form-group">
         <label>Cliente</label>
@@ -5552,8 +5347,6 @@ function SucursalesAdmin({ clienteId }) {
         ))}
       </div>
     </div>
-=======
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   </div>
 </TabPanel>
 
@@ -5905,12 +5698,9 @@ function SucursalesAdmin({ clienteId }) {
   </div>
 </TabPanel>
 
-<<<<<<< HEAD
-=======
           </div>
         </div>
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 </Tabs>
 {showDeleteModal && (
   <div className="modal-overlay">
@@ -5943,11 +5733,9 @@ function TerminalesAdmin({ clienteId }) {
   const [nombre, setNombre] = useState('');
   const [tipo, setTipo] = useState('');
   const [loading, setLoading] = useState(false);
-<<<<<<< HEAD
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-=======
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -5955,7 +5743,6 @@ function TerminalesAdmin({ clienteId }) {
   const addTerminalNameRef = useRef(null);
   const addTerminalFormRef = useRef(null);
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [configLoading, setConfigLoading] = useState(false);
 
@@ -6003,8 +5790,6 @@ function TerminalesAdmin({ clienteId }) {
     }
   }, [sucursalId]);
 
-<<<<<<< HEAD
-=======
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
@@ -6017,17 +5802,14 @@ function TerminalesAdmin({ clienteId }) {
     }
   };
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   useEffect(() => {
     fetchSucursales();
   }, [fetchSucursales]);
 
   useEffect(() => {
-<<<<<<< HEAD
     fetchTerminales();
   }, [fetchTerminales]);
 
-=======
     const saved = sessionStorage.getItem(storageKey) || '';
     setSucursalId(saved);
     setTerminales([]);
@@ -6063,7 +5845,6 @@ function TerminalesAdmin({ clienteId }) {
     }
   };
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   useEffect(() => {
     if (sucursalId) {
       sessionStorage.setItem(storageKey, String(sucursalId));
@@ -6072,8 +5853,6 @@ function TerminalesAdmin({ clienteId }) {
     }
   }, [sucursalId, storageKey]);
 
-<<<<<<< HEAD
-=======
   useEffect(() => {
     if (!sucursalId) return;
     const exists = (sucursales || []).some((s) => String(s?.id) === String(sucursalId));
@@ -6083,7 +5862,6 @@ function TerminalesAdmin({ clienteId }) {
     }
   }, [sucursalId, sucursales]);
 
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const handleAddTerminal = async (e) => {
     e.preventDefault();
     setError('');
@@ -6140,7 +5918,6 @@ function TerminalesAdmin({ clienteId }) {
       setHeight('0px');
     }
   }, [minimizado, nombre, tipo, sucursalId, terminales, error, success, loading]);
-<<<<<<< HEAD
   return (
     <div className="terminales-admin-form" style={{ background: '#fff', borderRadius: 8, boxShadow: '0 2px 8px #0001', padding: 24, marginBottom: 32 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
@@ -6153,7 +5930,6 @@ function TerminalesAdmin({ clienteId }) {
         >
           <span style={{ display: 'inline-block', transition: 'transform 0.3s' }}>▼</span>
         </button>
-=======
 
   const terminalesOrdenadas = useMemo(() => {
     const base = Array.isArray(terminales) ? terminales : [];
@@ -6206,7 +5982,6 @@ function TerminalesAdmin({ clienteId }) {
             <span style={{ display: 'inline-block', transition: 'transform 0.3s' }}>▼</span>
           </button>
         </div>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       </div>
       <div
         ref={contentRef}
@@ -6217,11 +5992,8 @@ function TerminalesAdmin({ clienteId }) {
           opacity: minimizado ? 0 : 1
         }}
       >
-<<<<<<< HEAD
         <form onSubmit={handleAddTerminal} className="form-grid" style={{ marginBottom: '1.5rem', gap: 16 }}>
-=======
         <form ref={addTerminalFormRef} onSubmit={handleAddTerminal} className="form-grid" style={{ marginBottom: '1.5rem', gap: 16 }}>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
           <div className="form-group">
             <label>Sucursal</label>
             <select value={sucursalId} onChange={e => setSucursalId(e.target.value)} required>
@@ -6233,11 +6005,8 @@ function TerminalesAdmin({ clienteId }) {
           </div>
           <div className="form-group">
             <label>Nombre de terminal</label>
-<<<<<<< HEAD
             <input value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Nombre" />
-=======
             <input ref={addTerminalNameRef} value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Nombre" />
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
           </div>
           <div className="form-group">
             <label>Tipo</label>
@@ -6252,7 +6021,6 @@ function TerminalesAdmin({ clienteId }) {
         <div style={{ borderTop: '1px solid #eee', margin: '24px 0 16px 0' }} />
         <h4 style={{ margin: 0, color: '#444' }}>Listado de terminales</h4>
         {loading ? <div>Cargando...</div> : (
-<<<<<<< HEAD
           <table className="transactions-table" style={{ marginTop: 8 }}>
             <thead>
               <tr>
@@ -6268,7 +6036,6 @@ function TerminalesAdmin({ clienteId }) {
                   <td>{term.tipo}</td>
                   <td>
                     <button className="btn-icon danger" title="Eliminar" onClick={() => handleDeleteTerminal(term.id)}>
-=======
           <table
             className="transactions-table"
             style={{
@@ -6306,7 +6073,6 @@ function TerminalesAdmin({ clienteId }) {
                   </td>
                   <td style={{ padding: '10px 12px', verticalAlign: 'middle', textAlign: 'center' }}>
                     <button className="btn-icon danger" title="Eliminar" onClick={() => handleDeleteTerminal(term.id)} style={{ margin: '0 auto' }}>
->>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                       <FiTrash />
                     </button>
                   </td>
