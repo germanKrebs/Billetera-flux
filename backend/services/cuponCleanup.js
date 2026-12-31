@@ -1,6 +1,28 @@
 import { db } from '../config/db.js';
 import { crearNotificacionCuponEliminado } from '../controllers/notificacionesController.js';
 
+<<<<<<< HEAD
+=======
+const ensureLiquidacionDiariaGlobalHistTable = async () => {
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS liquidacion_diaria_global_hist (
+      fecha DATE PRIMARY KEY,
+      total_neto DECIMAL(18,2) NOT NULL DEFAULT 0,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    )
+  `);
+};
+
+const upsertLiquidacionDiariaGlobalSnapshot = async ({ fecha, total_neto }) => {
+  await ensureLiquidacionDiariaGlobalHistTable();
+  await db.query(
+    'INSERT INTO liquidacion_diaria_global_hist (fecha, total_neto) VALUES (?, ?) ON DUPLICATE KEY UPDATE total_neto = VALUES(total_neto)',
+    [fecha, Number(total_neto) || 0]
+  );
+};
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 export const eliminarCuponesAprobadosDiarios = async () => {
   await db.query('START TRANSACTION');
   try {
@@ -12,6 +34,20 @@ export const eliminarCuponesAprobadosDiarios = async () => {
     argentinaYesterday.setDate(argentinaYesterday.getDate() - 1);
     const targetDate = argentinaYesterday.toISOString().slice(0, 10);
 
+<<<<<<< HEAD
+=======
+    const [[{ total_neto }]] = await db.query(
+      `SELECT COALESCE(SUM(m.neto), 0) AS total_neto
+       FROM movimientos m
+       WHERE m.tipo_movimiento = 'CUPON'
+         AND m.estado IN ('APROBADO', 'PAGADO', 'PENDIENTE')
+         AND DATE(m.created_at) = ?`,
+      [targetDate]
+    );
+
+    await upsertLiquidacionDiariaGlobalSnapshot({ fecha: targetDate, total_neto });
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     const [cupones] = await db.query(
       `SELECT cp.id AS cupon_id,
               cp.codigo_cupon,

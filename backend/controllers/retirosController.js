@@ -9,6 +9,12 @@ const mailer = nodemailer.createTransport({
   host: process.env.MAIL_HOST,
   port: Number(process.env.MAIL_PORT) || 587,
   secure: false,
+<<<<<<< HEAD
+=======
+  connectionTimeout: Number(process.env.MAIL_CONNECTION_TIMEOUT_MS || 8000),
+  greetingTimeout: Number(process.env.MAIL_GREETING_TIMEOUT_MS || 8000),
+  socketTimeout: Number(process.env.MAIL_SOCKET_TIMEOUT_MS || 12000),
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   auth: {
     user: process.env.MAIL_USER,
     pass: process.env.MAIL_PASS,
@@ -21,6 +27,78 @@ const getClientIp = (req) => {
          'unknown';
 };
 
+<<<<<<< HEAD
+=======
+const ensureClientesWalletModeColumn = async () => {
+  const [cols] = await db.query(
+    `SELECT COLUMN_NAME
+     FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'clientes' AND COLUMN_NAME = 'wallet_mode'`
+  );
+
+  if (!cols || cols.length === 0) {
+    await db.query("ALTER TABLE clientes ADD COLUMN wallet_mode VARCHAR(24) NOT NULL DEFAULT 'INTERNAL_WALLET'");
+  }
+};
+
+const requireInternalWalletMode = async (cuit) => {
+  await ensureClientesWalletModeColumn();
+  const [rows] = await db.query('SELECT wallet_mode FROM clientes WHERE cuit = ? LIMIT 1', [cuit]);
+  if (!rows.length) {
+    const err = new Error('Cliente no encontrado');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  const mode = String(rows[0]?.wallet_mode || 'INTERNAL_WALLET').toUpperCase();
+  if (mode === 'DIRECT_BANK') {
+    const err = new Error('Operación no disponible para este modo de wallet');
+    err.statusCode = 403;
+    throw err;
+  }
+  return mode;
+};
+
+const ensureWithdrawHoldsTable = async () => {
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS withdraw_holds (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      retiro_id INT NOT NULL,
+      cuit VARCHAR(50) NOT NULL,
+      amount DECIMAL(18,2) NOT NULL,
+      status VARCHAR(16) NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_withdraw_holds_retiro (retiro_id),
+      INDEX idx_withdraw_holds_cuit (cuit),
+      INDEX idx_withdraw_holds_status (status)
+    )
+  `);
+};
+
+const computeWalletTotals = async (cuit) => {
+  await ensureWithdrawHoldsTable();
+  const [saldoRows] = await db.query(
+    'SELECT COALESCE(SUM(monto), 0) as total FROM wallet_movements WHERE cuit = ?',
+    [cuit]
+  );
+  const total = Number(saldoRows?.[0]?.total || 0);
+
+  const [holdRows] = await db.query(
+    "SELECT COALESCE(SUM(amount), 0) as held FROM withdraw_holds WHERE cuit = ? AND status = 'HELD'",
+    [cuit]
+  );
+  const held = Number(holdRows?.[0]?.held || 0);
+
+  const available = total - held;
+  return {
+    total,
+    held,
+    available,
+  };
+};
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 const ensureRetirosOcultosTable = async () => {
   await db.query(`
     CREATE TABLE IF NOT EXISTS retiros_ocultos (
@@ -84,6 +162,91 @@ const ensureMovimientoIdColumn = async () => {
    }
  };
 
+<<<<<<< HEAD
+=======
+export const confirmarRetiroToken2 = async (req, res) => {
+  try {
+    const cuit = req.user?.cuit || req.body?.cuit;
+    const { id, token } = req.body;
+    const ip = getClientIp(req);
+
+    if (!cuit) return res.status(400).json({ ok: false, msg: 'CUIT no proporcionado' });
+    if (!id) return res.status(400).json({ ok: false, msg: 'Falta ID del retiro' });
+    if (!token) return res.status(400).json({ ok: false, msg: 'Falta token' });
+
+    await requireInternalWalletMode(cuit);
+    await ensureRetiroDoubleTokenColumns();
+    await ensureWithdrawHoldsTable();
+
+    const [rows] = await db.query('SELECT * FROM retiros WHERE id = ?', [id]);
+    if (!rows || rows.length === 0) return res.status(404).json({ ok: false, msg: 'Retiro no encontrado' });
+
+    const retiro = rows[0];
+    if (normalizeCuit(retiro.cuit) !== normalizeCuit(cuit)) {
+      return res.status(403).json({ ok: false, msg: 'No autorizado' });
+    }
+
+    if (retiro.estado !== 'PENDIENTE_TOKEN2') {
+      return res.status(400).json({ ok: false, msg: `No se puede confirmar retiro con estado ${retiro.estado}` });
+    }
+
+    const exp = retiro.token2_expires_at ? new Date(retiro.token2_expires_at) : null;
+    if (!exp || Number.isNaN(exp.getTime()) || exp.getTime() < Date.now()) {
+      return res.status(400).json({ ok: false, msg: 'El token expiró. Vuelve a solicitar el retiro.' });
+    }
+
+    const tokenHash = hashRetiroToken(String(token).trim());
+    if (!retiro.token2_hash || tokenHash !== String(retiro.token2_hash)) {
+      await db.query('UPDATE retiros SET token2_attempts = token2_attempts + 1 WHERE id = ?', [id]);
+      return res.status(400).json({ ok: false, msg: 'Token inválido' });
+    }
+
+    const totals = await computeWalletTotals(cuit);
+    const montoNum = Number(retiro.monto || 0);
+    if (!Number.isFinite(montoNum) || montoNum <= 0) {
+      return res.status(400).json({ ok: false, msg: 'Monto inválido' });
+    }
+    if (montoNum > totals.available) {
+      return res.status(400).json({ ok: false, msg: 'Saldo insuficiente' });
+    }
+
+    await db.query('START TRANSACTION');
+    try {
+      await db.query(
+        `UPDATE retiros
+         SET estado = 'VALIDATION',
+             token2_verified_at = NOW(),
+             token2_hash = NULL,
+             token2_expires_at = NULL,
+             token2_sent_at = NULL
+         WHERE id = ?`,
+        [id]
+      );
+
+      await db.query(
+        "INSERT INTO withdraw_holds (retiro_id, cuit, amount, status) VALUES (?, ?, ?, 'HELD')",
+        [id, cuit, montoNum]
+      );
+
+      await db.query('COMMIT');
+    } catch (txErr) {
+      await db.query('ROLLBACK');
+      throw txErr;
+    }
+
+    await db.query(
+      'INSERT INTO auditoria_logs (usuario, accion, ip, created_at) VALUES (?,?,?,NOW())',
+      [cuit, `Retiro confirmado TOKEN2 ID ${id} (estado VALIDATION - hold creado)`, ip]
+    );
+
+    res.json({ ok: true, msg: 'Pago procesado. La acreditación puede demorar hasta 72 horas hábiles según el banco.' });
+  } catch (e) {
+    const status = e?.statusCode || 500;
+    res.status(status).json({ ok: false, error: e.message });
+  }
+};
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
  const generateRetiroToken = () => {
    return Math.floor(100000 + Math.random() * 900000).toString();
  };
@@ -93,6 +256,49 @@ const ensureMovimientoIdColumn = async () => {
    return crypto.createHash('sha256').update(`${token}:${secret}`).digest('hex');
  };
 
+<<<<<<< HEAD
+=======
+ const ensureRetiroDoubleTokenColumns = async () => {
+   const [cols] = await db.query(
+     `SELECT COLUMN_NAME
+      FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'retiros'
+        AND COLUMN_NAME IN ('token2_hash', 'token2_expires_at', 'token2_sent_at', 'token2_verified_at', 'token2_attempts')`
+   );
+
+   const existing = new Set((cols || []).map(c => c.COLUMN_NAME));
+   if (!existing.has('token2_hash')) {
+     await db.query('ALTER TABLE retiros ADD COLUMN token2_hash VARCHAR(128) NULL');
+   }
+   if (!existing.has('token2_expires_at')) {
+     await db.query('ALTER TABLE retiros ADD COLUMN token2_expires_at DATETIME NULL');
+   }
+   if (!existing.has('token2_sent_at')) {
+     await db.query('ALTER TABLE retiros ADD COLUMN token2_sent_at DATETIME NULL');
+   }
+   if (!existing.has('token2_verified_at')) {
+     await db.query('ALTER TABLE retiros ADD COLUMN token2_verified_at DATETIME NULL');
+   }
+   if (!existing.has('token2_attempts')) {
+     await db.query('ALTER TABLE retiros ADD COLUMN token2_attempts INT NOT NULL DEFAULT 0');
+   }
+ };
+
+ const sendRetiroToken2Email = async ({ to, token, monto }) => {
+   if (!to) throw new Error('Email destino requerido');
+   if (!process.env.MAIL_HOST || !process.env.MAIL_USER || !process.env.MAIL_PASS) {
+     throw new Error('Falta configuración de email (MAIL_HOST/MAIL_USER/MAIL_PASS)');
+   }
+
+   await mailer.sendMail({
+     from: `Flux-wallet <${process.env.MAIL_USER}>`,
+     to,
+     subject: 'Código final para confirmar retiro',
+     text: `Tu código final para confirmar el retiro de $${formatMoneyAr(monto)} es: ${token}.\nVence en 10 minutos`,
+   });
+ };
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
  const normalizeCuit = (value) => String(value ?? '').replace(/[^0-9]/g, '');
 
  const sendRetiroTokenEmail = async ({ to, token, monto }) => {
@@ -345,7 +551,12 @@ const ensureMovimientoIdColumn = async () => {
       if (browser) await browser.close();
     }
   } catch (e) {
+<<<<<<< HEAD
     res.status(500).json({ ok: false, error: e.message });
+=======
+    const status = e?.statusCode || 500;
+    res.status(status).json({ ok: false, error: e.message });
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   }
 };
 
@@ -378,6 +589,20 @@ export const solicitarRetiro = async (req, res) => {
       return res.status(400).json({ ok: false, msg: 'El monto debe ser mayor a 0' });
     }
 
+<<<<<<< HEAD
+=======
+    await requireInternalWalletMode(cuit);
+
+    const totals = await computeWalletTotals(cuit);
+    const montoNum = Number(monto);
+    if (!Number.isFinite(montoNum) || montoNum <= 0) {
+      return res.status(400).json({ ok: false, msg: 'El monto debe ser mayor a 0' });
+    }
+    if (montoNum > totals.available) {
+      return res.status(400).json({ ok: false, msg: 'Saldo insuficiente' });
+    }
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     // Validar cliente
     const [clientes] = await db.query('SELECT id FROM clientes WHERE cuit = ?', [cuit]);
     if (clientes.length === 0) {
@@ -396,16 +621,92 @@ export const solicitarRetiro = async (req, res) => {
     }
 
     await ensureRetiroTokenColumns();
+<<<<<<< HEAD
+=======
+    await ensureRetiroDoubleTokenColumns();
+
+    const [pendingRows] = await db.query(
+      "SELECT id, estado, monto, cbu FROM retiros WHERE cuit = ? AND estado IN ('PENDIENTE_TOKEN','PENDIENTE_TOKEN2','VALIDATION','PROCESSING') ORDER BY id DESC LIMIT 1",
+      [cuit]
+    );
+    if (pendingRows && pendingRows.length > 0) {
+      const pending = pendingRows[0];
+      const pendingEstado = String(pending?.estado || '').toUpperCase();
+      const pendingId = pending?.id;
+      const pendingMonto = Number(pending?.monto || 0);
+
+      if (['PENDIENTE_TOKEN', 'PENDIENTE_TOKEN2'].includes(pendingEstado)) {
+        const token = generateRetiroToken();
+        const tokenHash = hashRetiroToken(token);
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+        await db.query(
+          `UPDATE retiros
+           SET estado = 'PENDIENTE_TOKEN',
+               token_hash = ?,
+               token_expires_at = ?,
+               token_sent_at = NOW(),
+               token_attempts = 0,
+               token_verified_at = NULL,
+               token2_hash = NULL,
+               token2_expires_at = NULL,
+               token2_sent_at = NULL,
+               token2_attempts = 0,
+               ip_solicitante = ?
+           WHERE id = ?`,
+          [tokenHash, expiresAt, ip, pendingId]
+        );
+
+        res.json({
+          ok: true,
+          id: pendingId,
+          requires_token: true,
+          msg: 'Ya tenías un retiro pendiente. Te reenviamos un código para autorizarlo.'
+        });
+
+        setImmediate(async () => {
+          try {
+            await sendRetiroTokenEmail({ to: email, token, monto: pendingMonto });
+          } catch (e) {
+            // noop
+          }
+          try {
+            await db.query(
+              'INSERT INTO auditoria_logs (usuario, accion, ip, created_at) VALUES (?,?,?,NOW())',
+              [cuit, `Retiro reintento ID ${pendingId}: reenvío token (monto $${pendingMonto})`, ip]
+            );
+          } catch (e) {
+            // noop
+          }
+        });
+
+        return;
+      }
+
+      res.json({
+        ok: true,
+        id: pendingId,
+        requires_token: false,
+        msg: 'Ya tenés un retiro en proceso. Por favor esperá a que sea procesado.'
+      });
+      return;
+    }
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
     const token = generateRetiroToken();
     const tokenHash = hashRetiroToken(token);
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
+<<<<<<< HEAD
     // Crear retiro
+=======
+    // Crear retiro: primer factor
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     const [result] = await db.query(
       `INSERT INTO retiros 
        (cuit, cliente_id, cbu, monto, estado, solicitado_at, ip_solicitante, token_hash, token_expires_at, token_sent_at, token_attempts, created_at) 
        VALUES (?,?,?,?,?,NOW(),?,?,?,NOW(),0,NOW())`,
+<<<<<<< HEAD
       [cuit, cliente_id, cbu, monto, 'PENDIENTE_TOKEN', ip, tokenHash, expiresAt]
     );
 
@@ -424,6 +725,35 @@ export const solicitarRetiro = async (req, res) => {
       requires_token: true,
       msg: 'Te enviamos un código a tu correo para autorizar el retiro.'
     });
+=======
+      [cuit, cliente_id, cbu, montoNum, 'PENDIENTE_TOKEN', ip, tokenHash, expiresAt]
+    );
+
+    const retiroId = result.insertId;
+
+    res.json({
+      ok: true,
+      id: retiroId,
+      requires_token: true,
+      msg: 'Te enviamos un código a tu correo para autorizar el retiro.'
+    });
+
+    setImmediate(async () => {
+      try {
+        await sendRetiroTokenEmail({ to: email, token, monto: montoNum });
+      } catch (e) {
+        // noop
+      }
+      try {
+        await db.query(
+          'INSERT INTO auditoria_logs (usuario, accion, ip, created_at) VALUES (?,?,?,NOW())',
+          [cuit, `Retiro solicitado ID ${retiroId}: $${montoNum} a CBU ${cbu}`, ip]
+        );
+      } catch (e) {
+        // noop
+      }
+    });
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   } catch (e) {
     res.status(500).json({ ok: false, error: e.message });
   }
@@ -439,7 +769,13 @@ export const solicitarRetiro = async (req, res) => {
      if (!id) return res.status(400).json({ ok: false, msg: 'Falta ID del retiro' });
      if (!token) return res.status(400).json({ ok: false, msg: 'Falta token' });
 
+<<<<<<< HEAD
      await ensureRetiroTokenColumns();
+=======
+     await requireInternalWalletMode(cuit);
+     await ensureRetiroTokenColumns();
+     await ensureRetiroDoubleTokenColumns();
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
      const [rows] = await db.query('SELECT * FROM retiros WHERE id = ?', [id]);
      if (!rows || rows.length === 0) return res.status(404).json({ ok: false, msg: 'Retiro no encontrado' });
@@ -467,6 +803,7 @@ export const solicitarRetiro = async (req, res) => {
        return res.status(400).json({ ok: false, msg: 'Token inválido' });
      }
 
+<<<<<<< HEAD
      await db.query(
        `UPDATE retiros
         SET estado = 'PENDIENTE',
@@ -478,6 +815,38 @@ export const solicitarRetiro = async (req, res) => {
        [id]
      );
 
+=======
+     // Token 1 ok -> generar Token 2
+     const token2 = generateRetiroToken();
+     const token2Hash = hashRetiroToken(token2);
+     const token2ExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+     await db.query(
+       `UPDATE retiros
+        SET estado = 'PENDIENTE_TOKEN2',
+            token_verified_at = NOW(),
+            token_hash = NULL,
+            token_expires_at = NULL,
+            token_sent_at = NULL,
+            token2_hash = ?,
+            token2_expires_at = ?,
+            token2_sent_at = NOW(),
+            token2_attempts = 0
+        WHERE id = ?`,
+       [token2Hash, token2ExpiresAt, id]
+     );
+
+     // Enviar token2 por email
+     const [emailRows] = await db.query(
+       'SELECT email FROM users WHERE REPLACE(cuit, "-", "") = ? LIMIT 1',
+       [normalizeCuit(cuit)]
+     );
+     const email = emailRows?.[0]?.email;
+     if (email) {
+       await sendRetiroToken2Email({ to: email, token: token2, monto: retiro.monto });
+     }
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
      // Auditoría
      await db.query(
        'INSERT INTO auditoria_logs (usuario, accion, ip, created_at) VALUES (?,?,?,NOW())',
@@ -491,7 +860,11 @@ export const solicitarRetiro = async (req, res) => {
        // Error al crear notificación de retiro SOLICITADO
      }
 
+<<<<<<< HEAD
      res.json({ ok: true, msg: 'Retiro confirmado. Queda pendiente de revisión.' });
+=======
+     res.json({ ok: true, requires_token2: true, msg: 'Primer factor validado. Te enviamos un segundo código para confirmar el retiro.' });
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
    } catch (e) {
      console.error(e);
      res.status(500).json({ ok: false, error: e.message });
@@ -510,8 +883,19 @@ export const listarRetirosPendientes = async (req, res) => {
     let sql = `
       SELECT r.*, cl.razon_social as nombre_cliente
       FROM retiros r
+<<<<<<< HEAD
       LEFT JOIN clientes cl ON r.cliente_id = cl.id
       WHERE r.estado = 'PENDIENTE'
+=======
+      JOIN (
+        SELECT cuit, MAX(id) AS max_id
+        FROM retiros
+        WHERE estado IN ('PENDIENTE_TOKEN', 'PENDIENTE_TOKEN2', 'VALIDATION', 'PROCESSING')
+        GROUP BY cuit
+      ) last ON last.max_id = r.id
+      LEFT JOIN clientes cl ON r.cliente_id = cl.id
+      WHERE r.estado IN ('PENDIENTE_TOKEN', 'PENDIENTE_TOKEN2', 'VALIDATION', 'PROCESSING')
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     `;
     const params = [];
 
@@ -534,6 +918,7 @@ export const listarRetirosPendientes = async (req, res) => {
 
     const [rows] = await db.query(sql, params);
 
+<<<<<<< HEAD
     let countSql = 'SELECT COUNT(*) as total FROM retiros WHERE estado = "PENDIENTE"';
     const countParams = [];
     if (cuit) {
@@ -542,6 +927,28 @@ export const listarRetirosPendientes = async (req, res) => {
     }
 
     const [[{ total }]] = await db.query(countSql, countParams);
+=======
+    let countSql = `
+      SELECT COUNT(*) as total
+      FROM (
+        SELECT cuit, MAX(id) AS max_id
+        FROM retiros
+        WHERE estado IN ("PENDIENTE_TOKEN","PENDIENTE_TOKEN2","VALIDATION","PROCESSING")
+        GROUP BY cuit
+      ) t
+    `;
+    const countParams = [];
+    if (cuit) {
+      countParams.push(cuit);
+    }
+
+    const [[{ total }]] = await db.query(
+      cuit
+        ? `SELECT COUNT(*) as total FROM (${countSql}) t2 JOIN retiros r ON r.id = t2.max_id WHERE r.cuit = ?`
+        : countSql,
+      cuit ? [cuit] : []
+    );
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
     res.json({ ok: true, data: rows, pagination: { total, limit: parseInt(limit), offset: parseInt(offset) } });
   } catch (e) {
@@ -636,14 +1043,22 @@ export const listarHistoricoRetiros = async (req, res) => {
     const params = [];
 
     if (finalCuit) {
+<<<<<<< HEAD
       sql += ' WHERE r.cuit = ? AND r.estado IN ("PAGADO","RECHAZADO","APROBADO")';
+=======
+      sql += ' WHERE r.cuit = ? AND r.estado IN ("PAGADO","REJECTED","APPROVED")';
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       params.push(finalCuit);
       sql += ` AND NOT EXISTS (
         SELECT 1 FROM retiros_ocultos ro
         WHERE ro.cuit = r.cuit AND ro.retiro_id = r.id
       )`;
     } else {
+<<<<<<< HEAD
       sql += ' WHERE r.estado IN ("PAGADO","RECHAZADO","APROBADO")';
+=======
+      sql += ' WHERE r.estado IN ("PAGADO","REJECTED","APPROVED")';
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     }
 
     sql += ' ORDER BY r.solicitado_at DESC LIMIT ? OFFSET ?';
@@ -674,18 +1089,38 @@ export const aprobarRetiro = async (req, res) => {
     const aprobador = req.user?.email || 'admin';
     const ip = getClientIp(req);
 
+<<<<<<< HEAD
     await ensureCodigoRetiroColumn();
     await ensureMovimientoIdColumn();
 
     if (!id) return res.status(400).json({ ok: false, msg: 'Falta ID del retiro' });
+=======
+    console.log('=== APROBAR RETIRO DEBUG ===');
+    console.log('ID recibido:', id);
+    console.log('Aprobador:', aprobador);
+    console.log('IP:', ip);
+
+    await ensureCodigoRetiroColumn();
+    await ensureMovimientoIdColumn();
+
+    if (!id) {
+      console.log('ERROR: Falta ID del retiro');
+      return res.status(400).json({ ok: false, msg: 'Falta ID del retiro' });
+    }
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
     // Obtener retiro
     const [retiros] = await db.query('SELECT * FROM retiros WHERE id = ?', [id]);
     if (retiros.length === 0) {
+<<<<<<< HEAD
+=======
+      console.log('ERROR: Retiro no encontrado');
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       return res.status(404).json({ ok: false, msg: 'Retiro no encontrado' });
     }
 
     const retiro = retiros[0];
+<<<<<<< HEAD
 
     if (retiro.estado !== 'PENDIENTE') {
       return res.status(400).json({ ok: false, msg: `No se puede aprobar retiro con estado ${retiro.estado}` });
@@ -739,6 +1174,46 @@ export const aprobarRetiro = async (req, res) => {
       'UPDATE clientes SET liquidacion_diaria = ? WHERE cuit = ?',
       [nuevaLiquidacion, retiro.cuit]
     );
+=======
+    console.log('Retiro encontrado:', retiro);
+    console.log('Estado del retiro:', retiro.estado);
+
+    if (!['VALIDATION', 'PROCESSING'].includes(String(retiro.estado || '').toUpperCase())) {
+      console.log('ERROR: Estado no permitido para aprobación:', retiro.estado);
+      return res.status(400).json({ ok: false, msg: `No se puede aprobar retiro con estado ${retiro.estado}` });
+    }
+
+    await ensureWithdrawHoldsTable();
+
+    const montoRetiro = Number(retiro.monto ?? 0);
+    console.log('Monto del retiro:', montoRetiro);
+    
+    if (!Number.isFinite(montoRetiro) || montoRetiro <= 0) {
+      console.log('ERROR: Monto inválido:', montoRetiro);
+      return res.status(400).json({ ok: false, msg: 'Monto inválido' });
+    }
+
+    const [holdRows] = await db.query(
+      "SELECT id, amount, status FROM withdraw_holds WHERE retiro_id = ? AND status = 'HELD' ORDER BY id DESC LIMIT 1",
+      [id]
+    );
+    console.log('Holds encontrados:', holdRows);
+    
+    if (!holdRows.length) {
+      console.log('ERROR: No hay reserva de saldo para este retiro');
+      return res.status(400).json({ ok: false, msg: 'No hay reserva de saldo para este retiro' });
+    }
+    const hold = holdRows[0];
+
+    const reserved = Number(hold.amount || 0);
+    console.log('Monto reservado:', reserved);
+    console.log('¿Coinciden montos?', reserved === montoRetiro);
+    
+    if (!Number.isFinite(reserved) || reserved <= 0 || reserved !== montoRetiro) {
+      console.log('ERROR: La reserva no coincide con el monto del retiro');
+      return res.status(400).json({ ok: false, msg: 'La reserva no coincide con el monto del retiro' });
+    }
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
     // Crear movimiento de pago (negativo para restar del saldo)
     const [movResult] = await db.query(
@@ -748,11 +1223,44 @@ export const aprobarRetiro = async (req, res) => {
       [retiro.cuit, retiro.cliente_id, 'PAGO_RETIRO', -montoRetiro, 0, 0, -montoRetiro, 'APROBADO', aprobador, aprobador, ip]
     );
 
+<<<<<<< HEAD
     // Actualizar retiro
     await db.query(
       'UPDATE retiros SET estado = ?, aprobado_at = NOW(), usuario_aprobador = ?, movimiento_id = ? WHERE id = ?',
       ['PAGADO', aprobador, movResult.insertId, id]
     );
+=======
+    await db.query('START TRANSACTION');
+    try {
+      // Actualizar retiro
+      await db.query(
+        'UPDATE retiros SET estado = ?, aprobado_at = NOW(), usuario_aprobador = ?, movimiento_id = ? WHERE id = ?',
+        ['APPROVED', aprobador, movResult.insertId, id]
+      );
+
+      await db.query(
+        "UPDATE retiros SET estado = 'ELIMINADO', aprobado_at = IFNULL(aprobado_at, NOW()), usuario_aprobador = ?, observaciones = CONCAT(IFNULL(observaciones,''), 'Cancelado por duplicado (aprobado otro retiro).\n') WHERE cuit = ? AND id <> ? AND estado IN ('PENDIENTE_TOKEN','PENDIENTE_TOKEN2','VALIDATION','PROCESSING')",
+        [aprobador, retiro.cuit, id]
+      );
+
+      // Debitar definitivamente
+      await db.query(
+        'INSERT INTO wallet_movements (cuit, movimiento_id, monto, tipo, created_at) VALUES (?,?,?,?,NOW())',
+        [retiro.cuit, movResult.insertId, -montoRetiro, 'WITHDRAW_APPROVED']
+      );
+
+      // Consumir hold
+      await db.query(
+        "UPDATE withdraw_holds SET status = 'CAPTURED' WHERE id = ?",
+        [hold.id]
+      );
+
+      await db.query('COMMIT');
+    } catch (txErr) {
+      await db.query('ROLLBACK');
+      throw txErr;
+    }
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
     // Generar y guardar código de retiro (solo si no existe)
     const [[retiroActualizado]] = await db.query('SELECT codigo_retiro FROM retiros WHERE id = ?', [id]);
@@ -777,6 +1285,7 @@ export const aprobarRetiro = async (req, res) => {
       }
     }
 
+<<<<<<< HEAD
     // Registrar en wallet (resta negativa)
     await db.query(
       'INSERT INTO wallet_movements (cuit, movimiento_id, monto, tipo, created_at) VALUES (?,?,?,?,NOW())',
@@ -786,6 +1295,11 @@ export const aprobarRetiro = async (req, res) => {
     // Crear notificación
     try {
       await crearNotificacionRetiro(retiro.cuit, 'PAGADO', montoRetiro);
+=======
+    // Crear notificación
+    try {
+      await crearNotificacionRetiro(retiro.cuit, 'APPROVED', montoRetiro);
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     } catch (nerr) {
       // Error al crear notificación de retiro PAGADO
     }
@@ -793,13 +1307,21 @@ export const aprobarRetiro = async (req, res) => {
     // Registrar auditoría
     await db.query(
       'INSERT INTO auditoria_logs (usuario, accion, ip, created_at) VALUES (?,?,?,NOW())',
+<<<<<<< HEAD
       [aprobador, `APROBAR RETIRO ID:${id} - MONTO:${montoRetiro} - LIQUIDACION_RESTANTE:${nuevaLiquidacion}`, ip]
+=======
+      [aprobador, `APROBAR RETIRO ID:${id} - MONTO:${montoRetiro}`, ip]
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     );
 
     res.json({ 
       ok: true, 
+<<<<<<< HEAD
       msg: `Retiro aprobado y descontado de liquidación diaria. Nueva liquidación: ${nuevaLiquidacion}`,
       liquidacionRestante: nuevaLiquidacion
+=======
+      msg: 'Retiro aprobado.'
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     });
   } catch (error) {
     console.error('Error al aprobar retiro:', error);
@@ -824,6 +1346,7 @@ export const rechazarRetiro = async (req, res) => {
 
     const retiro = retiros[0];
 
+<<<<<<< HEAD
     if (retiro.estado !== 'PENDIENTE') {
       return res.status(400).json({ ok: false, msg: `No se puede rechazar retiro con estado ${retiro.estado}` });
     }
@@ -836,6 +1359,40 @@ export const rechazarRetiro = async (req, res) => {
     // Crear notificación
     try {
       await crearNotificacionRetiro(retiro.cuit, 'RECHAZADO', retiro.monto, motivo);
+=======
+    if (!['VALIDATION', 'PROCESSING', 'PENDIENTE_TOKEN', 'PENDIENTE_TOKEN2'].includes(String(retiro.estado || '').toUpperCase())) {
+      return res.status(400).json({ ok: false, msg: `No se puede rechazar retiro con estado ${retiro.estado}` });
+    }
+
+    await ensureWithdrawHoldsTable();
+
+    await db.query('START TRANSACTION');
+    try {
+      await db.query(
+        'UPDATE retiros SET estado = ?, usuario_aprobador = ?, aprobado_at = NOW(), observaciones = ? WHERE id = ?',
+        ['REJECTED', aprobador, motivo || 'Sin especificar', id]
+      );
+
+      await db.query(
+        "UPDATE retiros SET estado = 'ELIMINADO', aprobado_at = IFNULL(aprobado_at, NOW()), usuario_aprobador = ?, observaciones = CONCAT(IFNULL(observaciones,''), 'Cancelado por duplicado (rechazado otro retiro).\n') WHERE cuit = ? AND id <> ? AND estado IN ('PENDIENTE_TOKEN','PENDIENTE_TOKEN2','VALIDATION','PROCESSING')",
+        [aprobador, retiro.cuit, id]
+      );
+
+      await db.query(
+        "UPDATE withdraw_holds SET status = 'RELEASED' WHERE retiro_id = ? AND status = 'HELD'",
+        [id]
+      );
+
+      await db.query('COMMIT');
+    } catch (txErr) {
+      await db.query('ROLLBACK');
+      throw txErr;
+    }
+
+    // Crear notificación
+    try {
+      await crearNotificacionRetiro(retiro.cuit, 'REJECTED', retiro.monto, motivo);
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     } catch (nerr) {
       // Error al crear notificación de retiro RECHAZADO
     }
@@ -858,6 +1415,7 @@ export const obtenerSaldoCliente = async (req, res) => {
   try {
     const { cuit } = req.params;
 
+<<<<<<< HEAD
     // Validar cliente
     const [clientes] = await db.query('SELECT id FROM clientes WHERE cuit = ?', [cuit]);
     if (clientes.length === 0) {
@@ -872,6 +1430,16 @@ export const obtenerSaldoCliente = async (req, res) => {
     const saldo = saldoResult[0]?.saldo || 0;
 
     res.json({ ok: true, cuit, saldo });
+=======
+    const totals = await computeWalletTotals(cuit);
+    res.json({
+      ok: true,
+      saldo: parseFloat(totals.available),
+      saldo_disponible: parseFloat(totals.available),
+      saldo_pendiente: parseFloat(totals.held),
+      saldo_total: parseFloat(totals.total),
+    });
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   } catch (e) {
     res.status(500).json({ ok: false, error: e.message });
   }

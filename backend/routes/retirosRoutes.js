@@ -1,5 +1,9 @@
 import express from 'express';
+<<<<<<< HEAD
 import { solicitarRetiro, confirmarRetiroToken, descargarComprobanteRetiro, descargarComprobanteRetiroPdf, listarRetirosPendientes, listarHistoricoRetiros, aprobarRetiro, rechazarRetiro, obtenerSaldoCliente, ocultarRetirosCliente, ocultarTodoHistoricoRetirosCliente, ocultarRetirosAdmin, eliminarRetiroAdmin } from '../controllers/retirosController.js';
+=======
+import { solicitarRetiro, confirmarRetiroToken, confirmarRetiroToken2, descargarComprobanteRetiro, descargarComprobanteRetiroPdf, listarRetirosPendientes, listarHistoricoRetiros, aprobarRetiro, rechazarRetiro, obtenerSaldoCliente, ocultarRetirosCliente, ocultarTodoHistoricoRetirosCliente, ocultarRetirosAdmin, eliminarRetiroAdmin } from '../controllers/retirosController.js';
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 import { esAdmin, verificarToken } from '../middleware/auth.js';
 import { body } from 'express-validator';
 import { validateRequest } from '../middleware/validate.js';
@@ -19,6 +23,15 @@ router.post(
   [body('id').isInt({ min: 1 }), body('token').isString().trim().isLength({ min: 3, max: 12 }), validateRequest],
   confirmarRetiroToken
 );
+<<<<<<< HEAD
+=======
+router.post(
+  '/confirmar-token2',
+  verificarToken,
+  [body('id').isInt({ min: 1 }), body('token').isString().trim().isLength({ min: 3, max: 12 }), validateRequest],
+  confirmarRetiroToken2
+);
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 router.get('/comprobante/:id', verificarToken, descargarComprobanteRetiro);
 router.get('/comprobante-pdf/:id', verificarToken, descargarComprobanteRetiroPdf);
 //router.get('/comprobante-pdf-publico', descargarComprobanteRetiroPdfPublico);

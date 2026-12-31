@@ -32,6 +32,74 @@ const seedDefaultFinancingPlansIfEmpty = async () => {
   }
 };
 
+<<<<<<< HEAD
+=======
+export const obtenerLiquidacionDiariaGlobal = async (req, res) => {
+  try {
+    await ensureLiquidacionDiariaGlobalHistTable();
+    const fecha = normalizeDate(req.query?.fecha);
+    if (!fecha) {
+      return res.status(400).json({ ok: false, msg: 'Debe indicar fecha (YYYY-MM-DD)' });
+    }
+
+    const [rows] = await db.query(
+      'SELECT fecha, total_neto FROM liquidacion_diaria_global_hist WHERE fecha = ? LIMIT 1',
+      [fecha]
+    );
+
+    if (!rows.length) {
+      return res.status(404).json({ ok: false, msg: 'Sin snapshot para la fecha indicada' });
+    }
+
+    return res.json({ ok: true, data: rows[0] });
+  } catch (error) {
+    console.error('Error al obtener liquidación diaria global:', error);
+    return res.status(500).json({ ok: false, msg: 'Error al obtener liquidación diaria global' });
+  }
+};
+
+export const obtenerLiquidacionDiariaGlobalHistorial = async (req, res) => {
+  try {
+    await ensureLiquidacionDiariaGlobalHistTable();
+    const limit = Math.min(Math.max(Number(req.query?.limit) || 30, 1), 366);
+
+    const [rows] = await db.query(
+      'SELECT fecha, total_neto FROM liquidacion_diaria_global_hist ORDER BY fecha DESC LIMIT ?',
+      [limit]
+    );
+
+    return res.json({ ok: true, data: { items: rows || [] } });
+  } catch (error) {
+    console.error('Error al obtener historial de liquidación diaria global:', error);
+    return res.status(500).json({ ok: false, msg: 'Error al obtener historial de liquidación diaria global' });
+  }
+};
+
+export const guardarLiquidacionDiariaGlobalSnapshot = async (req, res) => {
+  try {
+    await ensureLiquidacionDiariaGlobalHistTable();
+    const fecha = normalizeDate(req.body?.fecha);
+    const total_neto = Number(req.body?.total_neto);
+    if (!fecha) {
+      return res.status(400).json({ ok: false, msg: 'Debe indicar fecha (YYYY-MM-DD)' });
+    }
+    if (!Number.isFinite(total_neto)) {
+      return res.status(400).json({ ok: false, msg: 'total_neto inválido' });
+    }
+
+    await db.query(
+      'INSERT INTO liquidacion_diaria_global_hist (fecha, total_neto) VALUES (?, ?) ON DUPLICATE KEY UPDATE total_neto = VALUES(total_neto)',
+      [fecha, total_neto]
+    );
+
+    return res.json({ ok: true, msg: 'Snapshot guardado' });
+  } catch (error) {
+    console.error('Error al guardar snapshot de liquidación diaria global:', error);
+    return res.status(500).json({ ok: false, msg: 'Error al guardar snapshot de liquidación diaria global' });
+  }
+};
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 const ensureSystemFlagsTable = async () => {
   await db.query(`
     CREATE TABLE IF NOT EXISTS system_flags (
@@ -58,6 +126,26 @@ async function ensureClientCalcHistoryTable() {
   `);
 }
 
+<<<<<<< HEAD
+=======
+const ensureLiquidacionDiariaGlobalHistTable = async () => {
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS liquidacion_diaria_global_hist (
+      fecha DATE PRIMARY KEY,
+      total_neto DECIMAL(18,2) NOT NULL DEFAULT 0,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    )
+  `);
+};
+
+const normalizeDate = (value) => {
+  if (!value) return '';
+  const s = String(value).trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+};
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 export const obtenerFinancingStatus = async (req, res) => {
   try {
     await ensureSystemFlagsTable();

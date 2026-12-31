@@ -6,8 +6,19 @@ export const adminIpWhitelist = () => (req, res, next) => {
     .map(ip => ip.trim())
     .filter(Boolean);
 
+<<<<<<< HEAD
   // Si no hay whitelist configurada, permitir todo (dev mode)
   if (allowedIps.length === 0) return next();
+=======
+  if (allowedIps.includes('*')) return next();
+
+  const onlyLocalhost =
+    allowedIps.length > 0 &&
+    allowedIps.every((ip) => ip === '127.0.0.1' || ip === '::1' || ip === 'localhost');
+
+  // Si no hay whitelist configurada, permitir todo (dev mode)
+  if (allowedIps.length === 0 || onlyLocalhost) return next();
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
   const clientIp = getClientIp(req);
   if (!allowedIps.includes(clientIp)) {

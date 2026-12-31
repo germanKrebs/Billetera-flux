@@ -2,6 +2,97 @@ import { db } from '../config/db.js';
 
 import bcrypt from 'bcryptjs';
 
+<<<<<<< HEAD
+=======
+import { crearNotificacion } from './notificacionesController.js';
+
+const ensureCuentasBancariasClienteTable = async () => {
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS cuentas_bancarias_cliente (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      cliente_id INT NOT NULL,
+      cbu VARCHAR(22) NOT NULL,
+      alias VARCHAR(50) NULL,
+      banco VARCHAR(120) NULL,
+      is_default TINYINT(1) NOT NULL DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uniq_cliente_cbu (cliente_id, cbu)
+    )
+  `);
+};
+
+export const listarCuentasBancariasClienteAdmin = async (req, res) => {
+  try {
+    const { clienteId } = req.params;
+    if (!clienteId) return res.status(400).json({ ok: false, msg: 'clienteId requerido' });
+    await ensureCuentasBancariasClienteTable();
+    const [rows] = await db.query(
+      `SELECT id, cliente_id, cbu, alias, banco, is_default, created_at
+       FROM cuentas_bancarias_cliente
+       WHERE cliente_id = ?
+       ORDER BY is_default DESC, created_at DESC`,
+      [clienteId]
+    );
+    return res.json({ ok: true, data: rows || [] });
+  } catch (e) {
+    return res.status(500).json({ ok: false, msg: 'Error al listar cuentas bancarias' });
+  }
+};
+
+export const crearCuentaBancariaClienteAdmin = async (req, res) => {
+  try {
+    const { clienteId } = req.params;
+    const { cbu, alias, banco, is_default } = req.body;
+    if (!clienteId) return res.status(400).json({ ok: false, msg: 'clienteId requerido' });
+    if (!cbu) return res.status(400).json({ ok: false, msg: 'CBU requerido' });
+
+    await ensureCuentasBancariasClienteTable();
+
+    const [clientes] = await db.query('SELECT id, cuit FROM clientes WHERE id = ? LIMIT 1', [clienteId]);
+    if (!clientes.length) return res.status(404).json({ ok: false, msg: 'Cliente no encontrado' });
+
+    await db.query('START TRANSACTION');
+    try {
+      if (is_default) {
+        await db.query('UPDATE cuentas_bancarias_cliente SET is_default = 0 WHERE cliente_id = ?', [clienteId]);
+      }
+      const [result] = await db.query(
+        'INSERT INTO cuentas_bancarias_cliente (cliente_id, cbu, alias, banco, is_default) VALUES (?,?,?,?,?)',
+        [clienteId, String(cbu), alias || null, banco || null, is_default ? 1 : 0]
+      );
+      await db.query('COMMIT');
+
+      try {
+        await crearNotificacion(clientes[0].cuit, 'CLIENTE_CBU_AGREGADO', 'Se agregó una cuenta bancaria a tu perfil.');
+      } catch (x) {}
+
+      return res.json({ ok: true, id: result.insertId });
+    } catch (txErr) {
+      await db.query('ROLLBACK');
+      throw txErr;
+    }
+  } catch (e) {
+    return res.status(500).json({ ok: false, msg: 'Error al crear cuenta bancaria' });
+  }
+};
+
+export const eliminarCuentaBancariaClienteAdmin = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!id) return res.status(400).json({ ok: false, msg: 'id requerido' });
+    await ensureCuentasBancariasClienteTable();
+
+    const [rows] = await db.query('SELECT cliente_id FROM cuentas_bancarias_cliente WHERE id = ? LIMIT 1', [id]);
+    if (!rows.length) return res.status(404).json({ ok: false, msg: 'Cuenta bancaria no encontrada' });
+
+    await db.query('DELETE FROM cuentas_bancarias_cliente WHERE id = ?', [id]);
+    return res.json({ ok: true });
+  } catch (e) {
+    return res.status(500).json({ ok: false, msg: 'Error al eliminar cuenta bancaria' });
+  }
+};
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 const ensureRegistrosPendientesOcultosTable = async () => {
   await db.query(`
     CREATE TABLE IF NOT EXISTS registros_pendientes_ocultos (
@@ -33,6 +124,21 @@ const ensureUnverifiedUsersColumns = async () => {
   await addColumnIfMissing('unverified_users', 'rechazo_motivo', 'VARCHAR(255) NULL');
 };
 
+<<<<<<< HEAD
+=======
+const ensureClientesWalletModeColumn = async () => {
+  await addColumnIfMissing(
+    'clientes',
+    'wallet_mode',
+    "VARCHAR(24) NOT NULL DEFAULT 'INTERNAL_WALLET'"
+  );
+};
+
+const ensureClientesBancoColumn = async () => {
+  await addColumnIfMissing('clientes', 'banco', 'VARCHAR(120) NULL');
+};
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 export const aprobarRegistroPendiente = async (req, res) => {
   try {
     await ensureUnverifiedUsersColumns();
@@ -59,8 +165,13 @@ export const aprobarRegistroPendiente = async (req, res) => {
     await db.query('START TRANSACTION');
     try {
       await db.query(
+<<<<<<< HEAD
         'INSERT INTO clientes (cuit, razon_social, cbu_registro) VALUES (?, ?, ?)',
         [pending.cuit, `${pending.nombre} ${pending.apellido}`, pending.cbu]
+=======
+        'INSERT INTO clientes (cuit, razon_social, cbu_registro, wallet_mode) VALUES (?, ?, ?, ?)',
+        [pending.cuit, `${pending.nombre} ${pending.apellido}`, pending.cbu, pending.modo_acreditacion || 'INTERNAL_WALLET']
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       );
 
       if (hasCbu) {
@@ -87,7 +198,10 @@ export const aprobarRegistroPendiente = async (req, res) => {
       await db.query('ROLLBACK');
       throw txError;
     }
+<<<<<<< HEAD
 
+=======
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     res.json({ ok: true, msg: 'Registro aprobado y creado.' });
   } catch (error) {
     console.error('Error al aprobar registro pendiente:', error);
@@ -161,12 +275,22 @@ export const listarClientesAdmin = async (req, res) => {
   try {
     const normalizeCuit = (value) => String(value ?? '').replace(/[^0-9]/g, '');
     const adminCuit = normalizeCuit(process.env.ADMIN_CUIT);
+<<<<<<< HEAD
+=======
+    await ensureClientesWalletModeColumn();
+    await ensureClientesBancoColumn();
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     const [clientes] = await db.query(`
       SELECT
         id,
         cuit,
         razon_social,
         cbu_registro,
+<<<<<<< HEAD
+=======
+        wallet_mode,
+        banco,
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         edad,
         direccion,
         ubicacion,
@@ -228,8 +352,22 @@ export const obtenerPerfilCliente = async (req, res) => {
       });
     }
 
+<<<<<<< HEAD
     const [clientes] = await db.query(
       `SELECT c.id, c.cuit, c.razon_social, c.cbu_registro, c.edad, c.direccion, c.ubicacion, c.sexo, c.alias, c.config_retiro_automatico, c.liquidacion_diaria, u.email
+=======
+    await ensureClientesWalletModeColumn();
+    await ensureClientesBancoColumn();
+
+    const [liquidacionDiariaCol] = await db.query("SHOW COLUMNS FROM clientes LIKE 'liquidacion_diaria'");
+    const hasLiquidacionDiaria = Array.isArray(liquidacionDiariaCol)
+      ? liquidacionDiariaCol.length > 0
+      : Boolean(liquidacionDiariaCol?.length);
+    const liquidacionDiariaSelect = hasLiquidacionDiaria ? 'c.liquidacion_diaria' : 'NULL AS liquidacion_diaria';
+
+    const [clientes] = await db.query(
+      `SELECT c.id, c.cuit, c.razon_social, c.cbu_registro, c.banco, c.edad, c.direccion, c.ubicacion, c.sexo, c.alias, c.config_retiro_automatico, ${liquidacionDiariaSelect}, c.wallet_mode, u.email
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
        FROM clientes c 
        LEFT JOIN users u ON c.cuit = u.cuit
        WHERE c.cuit = ?`, 
@@ -272,7 +410,11 @@ export const obtenerPerfilCliente = async (req, res) => {
 export const actualizarPerfilCliente = async (req, res) => {
   try {
     const cuit = req.user?.cuit || req.body.cuit;
+<<<<<<< HEAD
     const { alias, edad, direccion, ubicacion, sexo } = req.body;
+=======
+    const { alias, banco, edad, direccion, ubicacion, sexo } = req.body;
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     const ip = getClientIp(req);
 
     if (!cuit) {
@@ -297,6 +439,11 @@ export const actualizarPerfilCliente = async (req, res) => {
 
     const cliente_id = clientes[0].id;
 
+<<<<<<< HEAD
+=======
+    await ensureClientesBancoColumn();
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     // Actualizar datos
     const updates = [];
     const values = [];
@@ -306,6 +453,14 @@ export const actualizarPerfilCliente = async (req, res) => {
       values.push(alias);
     }
 
+<<<<<<< HEAD
+=======
+    if (banco !== undefined && banco !== null) {
+      updates.push('banco = ?');
+      values.push(String(banco).slice(0, 120));
+    }
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     if (edad !== undefined && edad !== null) {
       updates.push('edad = ?');
       values.push(edad);
@@ -542,6 +697,10 @@ export const actualizarClienteAdmin = async (req, res) => {
       razon_social,
       cbu_registro,
       config_retiro_automatico,
+<<<<<<< HEAD
+=======
+      banco,
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       alias,
       edad,
       direccion,
@@ -555,6 +714,11 @@ export const actualizarClienteAdmin = async (req, res) => {
     if (!currentRows.length) return res.status(404).json({ ok: false, msg: 'Cliente no encontrado' });
     const currentCuit = currentRows[0].cuit;
 
+<<<<<<< HEAD
+=======
+    await ensureClientesBancoColumn();
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     if (cuit !== undefined && cuit !== null && cuit !== currentCuit) {
       const [cuitExists] = await db.query('SELECT id FROM clientes WHERE cuit = ? AND id != ?', [cuit, id]);
       if (cuitExists.length) {
@@ -585,6 +749,13 @@ export const actualizarClienteAdmin = async (req, res) => {
       updates.push('config_retiro_automatico = ?');
       values.push(config_retiro_automatico ? 1 : 0);
     }
+<<<<<<< HEAD
+=======
+    if (banco !== undefined) {
+      updates.push('banco = ?');
+      values.push(banco);
+    }
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     if (alias !== undefined) {
       updates.push('alias = ?');
       values.push(alias);
@@ -630,6 +801,24 @@ export const actualizarClienteAdmin = async (req, res) => {
       throw txError;
     }
 
+<<<<<<< HEAD
+=======
+    try {
+      const targetCuit = cuit !== undefined && cuit !== null ? cuit : currentCuit;
+      const changed = updates
+        .map((u) => String(u).split('=')[0].trim())
+        .filter(Boolean)
+        .join(', ');
+      await crearNotificacion(
+        targetCuit,
+        'CLIENTE_EDITADO',
+        `Se actualizaron datos de tu cuenta: ${changed}`
+      );
+    } catch (e) {
+      // No bloquear actualización si falla la notificación
+    }
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     res.json({ ok: true, msg: 'Cliente actualizado correctamente' });
   } catch (error) {
     console.error('Error al actualizar cliente (admin):', error);

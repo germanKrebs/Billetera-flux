@@ -4,6 +4,28 @@ import hpp from 'hpp';
 import xss from 'xss';
 import { logSecurityEvent } from './auditLogger.js';
 
+<<<<<<< HEAD
+=======
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const RATE_LIMIT_RETRY_AFTER_SECONDS = 60;
+
+const rateLimitHandler = (limitType) => (req, res) => {
+  logSecurityEvent('RATE_LIMIT_EXCEEDED', {
+    ip: req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket.remoteAddress,
+    userAgent: req.headers['user-agent'],
+    method: req.method,
+    url: req.originalUrl,
+    limitType,
+  });
+  res.set('Retry-After', String(RATE_LIMIT_RETRY_AFTER_SECONDS));
+  return res.status(429).json({
+    ok: false,
+    code: 'RATE_LIMIT',
+    msg: 'Se detectó mucha actividad. Por favor esperá 1 minuto e intentá nuevamente.',
+  });
+};
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 const SUSPICIOUS_PATTERNS = [
   /<\s*script\b/i,
   /<\s*iframe\b/i,
@@ -58,6 +80,7 @@ export const securityHeaders = () =>
 
 export const apiRateLimiter = () =>
   rateLimit({
+<<<<<<< HEAD
     windowMs: 15 * 60 * 1000,
     max: 300,
     standardHeaders: true,
@@ -72,10 +95,19 @@ export const apiRateLimiter = () =>
       });
       res.status(429).json({ ok: false, msg: 'Too many requests' });
     }
+=======
+    windowMs: RATE_LIMIT_WINDOW_MS,
+    // API general: bastante permisivo para no cortar flujos normales (admin + wallet refresh)
+    max: 600,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: rateLimitHandler('api'),
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   });
 
 export const authRateLimiter = () =>
   rateLimit({
+<<<<<<< HEAD
     windowMs: 5 * 60 * 1000,
     max: 100,
     standardHeaders: true,
@@ -90,12 +122,30 @@ export const authRateLimiter = () =>
       });
       res.status(429).json({ ok: false, msg: 'Too many requests' });
     }
+=======
+    windowMs: RATE_LIMIT_WINDOW_MS,
+    max: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: rateLimitHandler('auth'),
+  });
+
+export const heavyWriteRateLimiter = () =>
+  rateLimit({
+    windowMs: RATE_LIMIT_WINDOW_MS,
+    // Endpoints pesados (crear/aprobar en lote). Permite bursts razonables.
+    max: 120,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: rateLimitHandler('heavy_write'),
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   });
 
 export const preventParameterPollution = () => hpp();
 
 export const globalRateLimiter = () =>
   rateLimit({
+<<<<<<< HEAD
     windowMs: 60 * 1000, // 1 minute
     max: 60, // 60 requests per minute per IP
     standardHeaders: true,
@@ -112,6 +162,17 @@ export const globalRateLimiter = () =>
     }
   });
   export const sanitizeAndBlockMalicious = () => (req, res, next) => {
+=======
+    windowMs: RATE_LIMIT_WINDOW_MS,
+    // Global: no debe ser el cuello de botella. Solo frena floods simples.
+    max: 600,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: rateLimitHandler('global'),
+  });
+
+export const sanitizeAndBlockMalicious = () => (req, res, next) => {
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const inspect = (obj) => {
     if (!obj) return false;
     if (typeof obj === 'string') return isSuspiciousString(obj);

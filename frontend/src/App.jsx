@@ -9,7 +9,11 @@ import AdminClientes from './pages/AdminClientes';
 import VerifyCode from './pages/VerifyCode';
 import Wallet from './pages/Wallet';
 import Transacciones from './pages/Transacciones';
+<<<<<<< HEAD
 import SolicitarRetiro from './pages/SolicitarRetiro';
+=======
+import Deposit from './pages/Deposit';
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 import Cupones from './pages/Cupones/Cupones';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
@@ -31,7 +35,12 @@ function App() {
         <Route path="/resend-verify" element={<ResendVerify />} />
         <Route path="/wallet" element={<Wallet />} />
         <Route path="/transacciones" element={<Transacciones />} />
+<<<<<<< HEAD
         <Route path="/retiros/solicitar" element={<SolicitarRetiro />} />
+=======
+        <Route path="/deposit" element={<Deposit />} />
+        <Route path="/retiros/solicitar" element={<Navigate to="/wallet" replace />} />
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         <Route path="/admin" element={<Admin />} />
         <Route path="/admin/clientes" element={<AdminClientes />} />
         <Route path="/cupones" element={<Cupones />} />

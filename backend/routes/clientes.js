@@ -1,6 +1,11 @@
 import { Router } from 'express';
+<<<<<<< HEAD
 import { listarClientes, listarClientesAdmin, obtenerClientePorCuit, obtenerPerfilCliente, actualizarPerfilCliente, listarRegistrosPendientes, ocultarRegistrosPendientesAdmin, aprobarRegistroPendiente, rechazarRegistroPendiente, crearClienteAdmin, actualizarClienteAdmin, eliminarClienteAdmin } from '../controllers/clientesController.js';
 import { obtenerSucursalesPorCliente, obtenerTerminalesPorSucursal, agregarSucursalACliente, eliminarSucursalDeCliente } from '../controllers/sucursalesController.js';
+=======
+import { listarClientes, listarClientesAdmin, obtenerClientePorCuit, obtenerPerfilCliente, actualizarPerfilCliente, listarRegistrosPendientes, ocultarRegistrosPendientesAdmin, aprobarRegistroPendiente, rechazarRegistroPendiente, crearClienteAdmin, actualizarClienteAdmin, eliminarClienteAdmin, listarCuentasBancariasClienteAdmin, crearCuentaBancariaClienteAdmin, eliminarCuentaBancariaClienteAdmin } from '../controllers/clientesController.js';
+import { obtenerSucursalesPorCliente, obtenerTerminalesPorSucursal, agregarSucursalACliente, eliminarSucursalDeCliente, moverTerminalASucursal } from '../controllers/sucursalesController.js';
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 import { esAdmin, verificarToken } from '../middleware/auth.js';
 import { adminIpWhitelist } from '../middleware/adminIpWhitelist.js';
 import { body, param } from 'express-validator';
@@ -51,7 +56,14 @@ router.put(
     body('apellido').optional().isString().trim().isLength({ min: 2, max: 60 }),
     body('cuit').optional().isString().trim().matches(/^\d{11}$/),
     body('email').optional().isEmail().normalizeEmail(),
+<<<<<<< HEAD
     body('cbu').optional().isString().trim().matches(/^\d{22}$/),
+=======
+    body('cbu_registro').optional().isString().trim().matches(/^\d{22}$/),
+    body('banco').optional().isString().trim().isLength({ max: 120 }),
+    body('alias').optional().isString().trim().isLength({ max: 50 }),
+    body('edad').optional().isInt({ min: 0, max: 120 }),
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     body('direccion').optional().isString().trim().isLength({ max: 120 }),
     body('ubicacion').optional().isString().trim().isLength({ max: 120 }),
     body('sexo').optional().isString().trim().isLength({ max: 20 }),
@@ -59,6 +71,34 @@ router.put(
   ],
   actualizarClienteAdmin
 );
+<<<<<<< HEAD
+=======
+
+router.get('/admin/:clienteId/cuentas-bancarias', esAdmin, adminIpWhitelist(), [param('clienteId').isInt({ min: 1 }), validateRequest], listarCuentasBancariasClienteAdmin);
+router.post(
+  '/admin/:clienteId/cuentas-bancarias',
+  esAdmin,
+  adminIpWhitelist(),
+  [
+    param('clienteId').isInt({ min: 1 }),
+    body('cbu').isString().trim().matches(/^\d{22}$/),
+    body('alias').optional().isString().trim().isLength({ max: 50 }),
+    body('banco').optional().isString().trim().isLength({ max: 120 }),
+    body('is_default').optional().isBoolean(),
+    validateRequest,
+  ],
+  crearCuentaBancariaClienteAdmin
+);
+router.delete('/admin/cuentas-bancarias/:id', esAdmin, adminIpWhitelist(), [param('id').isInt({ min: 1 }), validateRequest], eliminarCuentaBancariaClienteAdmin);
+
+router.put(
+  '/admin/terminales/:terminalId/mover-sucursal',
+  esAdmin,
+  adminIpWhitelist(),
+  [param('terminalId').isInt({ min: 1 }), body('sucursal_id').isInt({ min: 1 }), validateRequest],
+  moverTerminalASucursal
+);
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 router.delete('/admin/:id', esAdmin, adminIpWhitelist(), eliminarClienteAdmin);
 
 // Obtener todos los clientes
@@ -73,6 +113,10 @@ router.put(
   verificarToken,
   [
     body('alias').optional().isString().trim().isLength({ max: 50 }),
+<<<<<<< HEAD
+=======
+    body('banco').optional().isString().trim().isLength({ max: 120 }),
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     body('edad').optional().isInt({ min: 0, max: 120 }),
     body('direccion').optional().isString().trim().isLength({ max: 120 }),
     body('ubicacion').optional().isString().trim().isLength({ max: 120 }),

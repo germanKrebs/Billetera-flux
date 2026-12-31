@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
+<<<<<<< HEAD
 import { FiDollarSign, FiRefreshCw, FiArrowUpRight, FiArrowDownLeft, FiLogOut, FiSend, FiPlus, FiTrendingUp, FiEye, FiEyeOff, FiX, FiTrash2, FiCheckSquare, FiEdit, FiCreditCard, FiMoreVertical, FiArrowLeft, FiGrid, FiUser, FiList, FiHelpCircle, FiShield, FiFileText, FiPlusCircle, FiBell, FiDownload } from 'react-icons/fi';
+=======
+import { FiDollarSign, FiRefreshCw, FiArrowUpRight, FiArrowDownLeft, FiLogOut, FiSend, FiPlus, FiTrendingUp, FiEye, FiEyeOff, FiX, FiTrash2, FiCheckSquare, FiEdit, FiCreditCard, FiMoreVertical, FiArrowLeft, FiGrid, FiUser, FiList, FiHelpCircle, FiShield, FiFileText, FiPlusCircle, FiDownload } from 'react-icons/fi';
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 import { FiCopy } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import { initMercadoPago, Wallet as MercadoPagoWallet } from '@mercadopago/sdk-react';
@@ -69,6 +73,12 @@ export default function Wallet() {
 
   const [showCuponAcreditadoModal, setShowCuponAcreditadoModal] = useState(false);
   const [cuponAcreditadoData, setCuponAcreditadoData] = useState(null);
+<<<<<<< HEAD
+=======
+  const [showIngresoAcreditadoModal, setShowIngresoAcreditadoModal] = useState(false);
+  const [ingresoAcreditadoData, setIngresoAcreditadoData] = useState(null);
+  const [movimientosTab, setMovimientosTab] = useState('ALL');
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const [deleteMovsMode, setDeleteMovsMode] = useState(null); // 'selected' | 'all'
   const [selectRetPaidMode, setSelectRetPaidMode] = useState(false);
   const [selectedRetPaidIds, setSelectedRetPaidIds] = useState([]);
@@ -77,6 +87,10 @@ export default function Wallet() {
   const [loading, setLoading] = useState(true);
   const [balance, setBalance] = useState(0);
   const [userData, setUserData] = useState({});
+<<<<<<< HEAD
+=======
+  const [modoAcreditacion, setModoAcreditacion] = useState('PORTAL');
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const [showRetiroForm, setShowRetiroForm] = useState(false);
   const [showRetiroFormOtroCbu, setShowRetiroFormOtroCbu] = useState(false);
   const [montoRetiro, setMontoRetiro] = useState('');
@@ -88,6 +102,10 @@ export default function Wallet() {
   const [showRetiroTokenModal, setShowRetiroTokenModal] = useState(false);
   const [retiroToken, setRetiroToken] = useState('');
   const [retiroTokenRetiroId, setRetiroTokenRetiroId] = useState(null);
+<<<<<<< HEAD
+=======
+  const [retiroTokenStep, setRetiroTokenStep] = useState(1); // 1 = token1, 2 = token2
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const [loadingRetiroToken, setLoadingRetiroToken] = useState(false);
   const [errorRetiroToken, setErrorRetiroToken] = useState('');
   const [successRetiroToken, setSuccessRetiroToken] = useState('');
@@ -98,6 +116,7 @@ export default function Wallet() {
   const [showLiquidacion, setShowLiquidacion] = useState(true);
   const [montoCobranza, setMontoCobranza] = useState('');
   const [cuotas, setCuotas] = useState('1');
+<<<<<<< HEAD
   const [financingPlans, setFinancingPlans] = useState(null);
   
   // New state for commerce income form
@@ -107,18 +126,43 @@ export default function Wallet() {
   const [comercioVerificationCode, setComercioVerificationCode] = useState('');
   const [enviandoCodigo, setEnviandoCodigo] = useState(false);
   const [codigoEnviado, setCodigoEnviado] = useState(false);
+=======
+  const [metodoPago, setMetodoPago] = useState('CREDITO_1_CUOTA');
+  const [financingPlans, setFinancingPlans] = useState(null);
+
+  const [actionError, setActionError] = useState('');
+
+  const isDirectBankMode = String(userData?.wallet_mode || '').toUpperCase() === 'DIRECT_BANK';
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const [mostrarDetalle, setMostrarDetalle] = useState(false);
   const [financingStatus, setFinancingStatus] = useState({ editing: false });
   const [showEditPerfil, setShowEditPerfil] = useState(false);
   const [editAlias, setEditAlias] = useState('');
+<<<<<<< HEAD
+=======
+  const [editBanco, setEditBanco] = useState('');
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const [editEdad, setEditEdad] = useState('');
   const [editDireccion, setEditDireccion] = useState('');
   const [editUbicacion, setEditUbicacion] = useState('');
   const [editSexo, setEditSexo] = useState('');
+<<<<<<< HEAD
+=======
+
+  const getArgentinaISODate = () => {
+    const now = new Date();
+    const argentinaNow = new Date(now.toLocaleString('en-US', { timeZone: 'America/Argentina/Buenos_Aires' }));
+    const y = argentinaNow.getFullYear();
+    const m = String(argentinaNow.getMonth() + 1).padStart(2, '0');
+    const d = String(argentinaNow.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  };
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const [loadingPerfil, setLoadingPerfil] = useState(false);
   const [errorPerfil, setErrorPerfil] = useState('');
   const [successPerfil, setSuccessPerfil] = useState('');
   const [refreshPerfilLoading, setRefreshPerfilLoading] = useState(false);
+<<<<<<< HEAD
   const [showIngresoForm, setShowIngresoForm] = useState(false);
   const [montoIngreso, setMontoIngreso] = useState('');
   const [loadingIngreso, setLoadingIngreso] = useState(false);
@@ -128,6 +172,8 @@ export default function Wallet() {
   const [codigoVerificacion, setCodigoVerificacion] = useState('');
   const [compartirDatos, setCompartirDatos] = useState(false);
   const [shareMessage, setShareMessage] = useState('');
+=======
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const [showFluxPos, setShowFluxPos] = useState(false);
   const [fluxPosMonto, setFluxPosMonto] = useState('');
   const [fluxPosNote, setFluxPosNote] = useState('');
@@ -135,6 +181,10 @@ export default function Wallet() {
   const [fluxPosPreferenceId, setFluxPosPreferenceId] = useState('');
   const [loadingFluxPos, setLoadingFluxPos] = useState(false);
   const [errorFluxPos, setErrorFluxPos] = useState('');
+<<<<<<< HEAD
+=======
+  const [fluxPosQrBase64, setFluxPosQrBase64] = useState('');
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const navigate = useNavigate();
 
   // Obtener CUIT desde token
@@ -251,7 +301,10 @@ export default function Wallet() {
         setUserData(prev => ({ ...prev, firstName }));
       }
     } catch (err) {
+<<<<<<< HEAD
      // console.log('No se pudo obtener nombre de usuario:', err?.response?.data || err.message);
+=======
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     }
   };
 
@@ -263,16 +316,32 @@ export default function Wallet() {
         if (typeof clientRes.data.data.saldo !== 'undefined') {
           setBalance(Number(clientRes.data.data.saldo || 0));
         }
+<<<<<<< HEAD
         // Actualizar liquidación diaria desde el perfil del cliente
         if (typeof clientRes.data.data.liquidacion_diaria !== 'undefined') {
           setLiquidacionTotal(Number(clientRes.data.data.liquidacion_diaria || 0));
+=======
+        // Guardar el modo de acreditación
+        if (clientRes.data.data.wallet_mode) {
+          setModoAcreditacion(clientRes.data.data.wallet_mode);
+        } else {
+          setModoAcreditacion('INTERNAL_WALLET');
+        }
+        // Actualizar liquidación diaria desde el perfil del cliente (como fallback)
+        if (typeof clientRes.data.data.liquidacion_diaria !== 'undefined') {
+          // No sobreescribir el cálculo local, solo usar como referencia si no hay movimientos
+          // setLiquidacionTotal(Number(clientRes.data.data.liquidacion_diaria || 0));
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         }
         // Cargar foto de localStorage si existe
         const savedImage = localStorage.getItem(`profile_${currentCuit || userCuit}`);
         if (savedImage) setProfileImage(savedImage);
       }
     } catch (err) {
+<<<<<<< HEAD
       // console.log('No se pudieron cargar datos del cliente', err);
+=======
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     }
   };
 
@@ -295,6 +364,7 @@ export default function Wallet() {
       await fetchPerfilCliente(currentCuit || userCuit);
 
       // Movimientos
+<<<<<<< HEAD
       const movRes = await api.get(`/transacciones?cuit=${encodeURIComponent(currentCuit || userCuit || '')}`);
       const movs = movRes.data.data || [];
       // Obtener cupones por separado
@@ -306,11 +376,36 @@ export default function Wallet() {
         cupones = [];
       }
       // Normalizar movimientos
+=======
+      // IMPORTANTE: pedimos los movimientos del día (Argentina) desde backend para evitar problemas
+      // de timezone al filtrar por created_at en el navegador.
+      const hoyISO = getArgentinaISODate();
+      const movRes = await api.get(
+        `/transacciones?cuit=${encodeURIComponent(currentCuit || userCuit || '')}&fechaDesde=${encodeURIComponent(hoyISO)}&fechaHasta=${encodeURIComponent(hoyISO)}&limit=10000&offset=0`
+      );
+      const movs = movRes.data.data || [];
+
+      try {
+        const byTipo = (Array.isArray(movs) ? movs : []).reduce((acc, m) => {
+          const t = String(m?.tipo_movimiento ?? '').toUpperCase() || 'UNKNOWN';
+          acc[t] = (acc[t] || 0) + 1;
+          return acc;
+        }, {});
+        const sampleCupon = (Array.isArray(movs) ? movs : []).find(
+          (m) => String(m?.tipo_movimiento ?? '').toUpperCase() === 'CUPON'
+        );
+        if (sampleCupon) {
+        }
+      } catch (e) {
+      }
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       const normalizedMovs = movs.map(m => ({
         ...m,
         _source: 'transaccion',
         estado: String(m?.estado ?? '').trim().toUpperCase(),
       }));
+<<<<<<< HEAD
       // Normalizar cupones y agregar al array de movimientos si no están
       const normalizedCupones = cupones.map(c => ({
         ...c,
@@ -326,6 +421,11 @@ export default function Wallet() {
         }
       });
       setMovimientos(allMovimientos);
+=======
+      
+      // Usar solo los movimientos por ahora
+      setMovimientos(normalizedMovs);
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
       // Retiros
       const retRes = await api.get(`/retiros/historico/${encodeURIComponent(currentCuit || userCuit || '')}`);
@@ -342,6 +442,7 @@ export default function Wallet() {
       console.error('Error fetching data:', error);
       if (error.response?.status === 401) {
         localStorage.removeItem('token');
+<<<<<<< HEAD
         sessionStorage.removeItem('token');
         navigate('/login');
       } else if (error.response?.status === 429) {
@@ -349,6 +450,8 @@ export default function Wallet() {
         alert('Has realizado demasiadas solicitudes en poco tiempo. Por favor, vuelve a intentarlo en unos minutos. Tu sesión se cerrará por seguridad.');
         localStorage.removeItem('token');
         sessionStorage.removeItem('token');
+=======
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         navigate('/login');
       }
     } finally {
@@ -434,15 +537,23 @@ export default function Wallet() {
         const normalized = plans
           .map(p => ({
             cuotas: Number(p?.cuotas),
+<<<<<<< HEAD
             ctf_pct: Number(p?.ctf_pct),
+=======
+            ctf_pct: String(p?.ctf_pct ?? ''),
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
             enabled: p?.enabled === false || p?.enabled === 0 ? 0 : 1,
           }))
           .filter(p =>
             Number.isFinite(p.cuotas) &&
             p.cuotas > 0 &&
+<<<<<<< HEAD
             p.cuotas <= MAX_CUOTAS &&
             Number.isFinite(p.ctf_pct) &&
             p.ctf_pct >= 0
+=======
+            p.cuotas <= MAX_CUOTAS
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
           );
 
         const editing = Boolean(statusRes.data?.data?.editing);
@@ -481,6 +592,65 @@ export default function Wallet() {
     }).format(amount);
   };
 
+<<<<<<< HEAD
+=======
+  const formatArsDecimal = (amount) => {
+    return new Intl.NumberFormat('es-AR', {
+      style: 'decimal',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  };
+
+  const formatArsFromCentavosInput = (raw) => {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (!digits) return '';
+    const centavos = Number(digits);
+    if (!Number.isFinite(centavos)) return '';
+    return formatArsDecimal(centavos / 100);
+  };
+
+  const parseArAmountToCentavos = (raw) => {
+    const s = String(raw ?? '').trim();
+    if (!s) return 0;
+    // Compatibilidad: si viene solo dígitos, interpretarlo como centavos (formato legacy)
+    // Ej: "2701851" => 27.018,51
+    if (/^\d+$/.test(s)) {
+      const centavos = Number(s);
+      return Number.isFinite(centavos) ? centavos : 0;
+    }
+    const normalized = s.replace(/\./g, '').replace(/,/g, '.').replace(/\s+/g, '');
+    const num = Number.parseFloat(normalized);
+    if (!Number.isFinite(num)) return 0;
+    return Math.round(num * 100);
+  };
+
+  const formatArAmountInput = (raw) => {
+    const s = String(raw ?? '');
+    const cleaned = s.replace(/[^0-9.,]/g, '');
+    if (!cleaned) return '';
+
+    const parts = cleaned.split(',');
+    const intDigits = String(parts[0] ?? '').replace(/\./g, '').replace(/\D/g, '');
+    const decimalsRaw = parts.length > 1 ? String(parts.slice(1).join('')).replace(/\D/g, '') : '';
+
+    if (!intDigits && !decimalsRaw) return '';
+
+    const intNumber = Number(intDigits || '0');
+    const formattedInt = new Intl.NumberFormat('es-AR', {
+      style: 'decimal',
+      maximumFractionDigits: 0,
+    }).format(intNumber);
+
+    if (parts.length > 1) {
+      const decimals = decimalsRaw.slice(0, 2);
+      return decimals.length ? `${formattedInt},${decimals}` : `${formattedInt},`;
+    }
+
+    return formattedInt;
+  };
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const formatDate = (dateString) => {
     if (!dateString) return '-';
     return new Date(dateString).toLocaleDateString('es-AR', {
@@ -554,6 +724,7 @@ export default function Wallet() {
     return name && name.length ? name.charAt(0).toUpperCase() : '';
   };
 
+<<<<<<< HEAD
   // Suma total de los netos liquidados en cupones (APROBADO / PAGADO)
   const computedLiquidacion = useMemo(() => {
     if (!Array.isArray(movimientos)) return 0;
@@ -578,6 +749,64 @@ export default function Wallet() {
   }, [movimientos]);
 
   const displayedLiquidacion = computedLiquidacion;
+=======
+  // Suma total de los netos liquidados en cupones (APROBADO / PAGADO) y depósitos aprobados
+  const computedLiquidacion = useMemo(() => {
+    if (!Array.isArray(movimientos)) {
+      return 0;
+    }
+
+    // La API ya trae movimientos del día (fechaDesde/fechaHasta), no volvemos a filtrar por fecha acá.
+    const movimientosHoy = movimientos;
+
+    // Sumar cupones aprobados
+    const cupones = movimientosHoy.filter(m => String(m.tipo_movimiento || '').toUpperCase() === 'CUPON' && String(m.estado || '').toUpperCase() !== 'ELIMINADO');
+    const cuponesAprobados = cupones.filter(m => ['APROBADO', 'PAGADO'].includes(String(m.estado || '').toUpperCase()));
+    const totalCupones = cuponesAprobados.reduce((s, m) => s + Math.abs(Number(m.neto) || 0), 0);
+
+    // Sumar ingresos aprobados (desde tabla movimientos)
+    const ingresosAprobados = movimientosHoy.filter(m =>
+      String(m.tipo_movimiento || '').toUpperCase() === 'INGRESO' &&
+      ['APROBADO', 'PAGADO'].includes(String(m.estado || '').toUpperCase())
+    );
+    const totalIngresos = ingresosAprobados.reduce((s, m) => s + (Number(m.neto) || 0), 0);
+
+    // Compatibilidad: depósitos aprobados legacy (wallet_movements) si llegan por alguna razón
+    const depositosLegacy = movimientosHoy.filter(m =>
+      String(m.tipo_movimiento || '').toUpperCase() === 'DEPOSIT_APPROVED'
+    );
+    const totalDepositosLegacy = depositosLegacy.reduce((s, m) => s + (Number(m.monto) || Number(m.neto) || 0), 0);
+
+    const total = totalCupones + totalIngresos + totalDepositosLegacy;
+
+    return total;
+  }, [movimientos]);
+
+  const pendingRetirosHoyTotal = useMemo(() => {
+    if (!Array.isArray(retiros)) return 0;
+    const today = getArgentinaISODate();
+    const allowed = new Set(['PENDIENTE_TOKEN', 'PENDIENTE_TOKEN2', 'VALIDATION', 'PROCESSING', 'APPROVED']);
+
+    const asArgentinaDate = (dt) => {
+      if (!dt) return null;
+      const d = new Date(dt);
+      if (Number.isNaN(d.getTime())) return null;
+      const parts = d.toLocaleString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).slice(0, 10);
+      return parts;
+    };
+
+    return retiros
+      .filter((r) => allowed.has(String(r?.estado ?? '').toUpperCase()))
+      .filter((r) => {
+        const dt = r?.solicitado_at || r?.created_at || r?.updated_at;
+        const day = asArgentinaDate(dt);
+        return !day || day === today;
+      })
+      .reduce((s, r) => s + Math.abs(Number(r?.monto || 0) || 0), 0);
+  }, [retiros]);
+
+  const displayedLiquidacion = Math.max(0, Number(computedLiquidacion || 0) - Number(pendingRetirosHoyTotal || 0));
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
   const handleRefresh = () => fetchData();
   const handleLogout = () => { sessionStorage.removeItem('token'); navigate('/login'); };
@@ -624,12 +853,52 @@ export default function Wallet() {
     return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(payload)}`;
   };
 
+<<<<<<< HEAD
   const createFluxPosPreference = async () => {
     setErrorFluxPos('');
+=======
+  // const createFluxPosPreference = async () => {
+  //   setErrorFluxPos('');
+  //   setLoadingFluxPos(true);
+  //   try {
+  //     const amount = Number(fluxPosMonto);
+  //     const safeAmount = Number.isFinite(amount) && amount > 0 ? amount : 1;
+  //     const res = await api.post('/mercadopago/preference', {
+  //       title: 'Cobro FluxPOS',
+  //       amount: safeAmount,
+  //     });
+  //     const preferenceId = res.data?.preference_id || res.data?.data?.id || res.data?.id;
+  //     const initPoint =
+  //       res.data?.preference_url ||
+  //       res.data?.data?.init_point ||
+  //       res.data?.data?.sandbox_init_point ||
+  //       res.data?.init_point ||
+  //       res.data?.sandbox_init_point;
+  //
+  //     if (!preferenceId) throw new Error('No se recibió preferenceId');
+  //     if (!initPoint) throw new Error('No se recibió init_point');
+  //
+  //     setFluxPosPreferenceId(preferenceId);
+  //     setFluxPosCheckoutUrl(initPoint);
+  //   } catch (e) {
+  //     const msg = e?.response?.data?.msg || e?.message || 'Error generando link de pago';
+  //     setErrorFluxPos(String(msg));
+  //     setFluxPosCheckoutUrl('');
+  //     setFluxPosPreferenceId('');
+  //   } finally {
+  //     setLoadingFluxPos(false);
+  //   }
+  // };
+
+  const createEpagosQr = async () => {
+    setErrorFluxPos('');
+    setFluxPosQrBase64('');
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     setLoadingFluxPos(true);
     try {
       const amount = Number(fluxPosMonto);
       const safeAmount = Number.isFinite(amount) && amount > 0 ? amount : 1;
+<<<<<<< HEAD
       const res = await api.post('/mercadopago/preference', {
         title: 'Cobro FluxPOS',
         amount: safeAmount,
@@ -652,6 +921,25 @@ export default function Wallet() {
       setErrorFluxPos(String(msg));
       setFluxPosCheckoutUrl('');
       setFluxPosPreferenceId('');
+=======
+
+      const res = await api.post('/epagos/qr', {
+        amount: safeAmount,
+        reference: `ARWPAY-${userData?.id || ''}-${Date.now()}`,
+        note: (fluxPosNote || '').slice(0, 120),
+      });
+
+      const qrBase64 = res.data?.qrBase64;
+      if (!qrBase64) throw new Error('No se recibió QR');
+
+      setFluxPosQrBase64(String(qrBase64));
+      setFluxPosCheckoutUrl('');
+      setFluxPosPreferenceId('');
+    } catch (e) {
+      const msg = e?.response?.data?.msg || e?.message || 'Error generando QR';
+      setErrorFluxPos(String(msg));
+      setFluxPosQrBase64('');
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     } finally {
       setLoadingFluxPos(false);
     }
@@ -659,7 +947,11 @@ export default function Wallet() {
 
   useEffect(() => {
     if (!showFluxPos) return;
+<<<<<<< HEAD
     createFluxPosPreference();
+=======
+    createEpagosQr();
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   }, [showFluxPos]);
  
   const toggleMovSelection = (id) => {
@@ -756,6 +1048,7 @@ export default function Wallet() {
     setLoadingRetiro(true);
 
     try {
+<<<<<<< HEAD
       const monto = parseFloat(montoRetiro);
       if (!monto || monto <= 0) throw new Error('Ingrese un monto válido');
       
@@ -763,6 +1056,15 @@ export default function Wallet() {
       const liquidacionDisponible = showLiquidacion ? displayedLiquidacion : 0;
       if (monto > liquidacionDisponible) {
         throw new Error(`El monto no puede superar la liquidación diaria disponible: ${formatCurrency(liquidacionDisponible)}`);
+=======
+      const centavos = parseArAmountToCentavos(montoRetiro);
+      const monto = centavos / 100;
+      if (!monto || monto <= 0) throw new Error('Ingrese un monto válido');
+
+      const maxCentavos = Math.round((Number(displayedLiquidacion || 0) || 0) * 100);
+      if (centavos > maxCentavos) {
+        throw new Error(`El monto no puede superar tu liquidación diaria (${formatCurrency(displayedLiquidacion || 0)})`);
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       }
       
       if (!cbuRetiro || cbuRetiro.length < 22) throw new Error('Ingrese un CBU válido');
@@ -776,6 +1078,10 @@ export default function Wallet() {
       if (res?.data?.requires_token) {
         setRetiroTokenRetiroId(res?.data?.id || null);
         setRetiroToken('');
+<<<<<<< HEAD
+=======
+        setRetiroTokenStep(1);
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         setErrorRetiroToken('');
         setSuccessRetiroToken(res?.data?.msg || 'Te enviamos un código a tu correo para autorizar el retiro.');
         setShowRetiroForm(false);
@@ -809,15 +1115,41 @@ export default function Wallet() {
 
       setLoadingRetiroToken(true);
 
+<<<<<<< HEAD
       const res = await api.post('/retiros/confirmar-token', {
         id: retiroTokenRetiroId,
         token: tokenClean,
       });
+=======
+      let res;
+      if (retiroTokenStep === 2) {
+        res = await api.post('/retiros/confirmar-token2', {
+          id: retiroTokenRetiroId,
+          token: tokenClean,
+        });
+      } else {
+        res = await api.post('/retiros/confirmar-token', {
+          id: retiroTokenRetiroId,
+          token: tokenClean,
+        });
+      }
+
+      if (res?.data?.requires_token2) {
+        setRetiroTokenStep(2);
+        setRetiroToken('');
+        setSuccessRetiroToken(res?.data?.msg || 'Te enviamos un segundo código para confirmar el retiro.');
+        return;
+      }
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
       setSuccessRetiroToken(res?.data?.msg || 'Retiro confirmado');
       setShowRetiroTokenModal(false);
       setRetiroTokenRetiroId(null);
       setRetiroToken('');
+<<<<<<< HEAD
+=======
+      setRetiroTokenStep(1);
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       setMontoRetiro('');
       setCbuRetiro('');
       setTimeout(fetchData, 800);
@@ -835,12 +1167,20 @@ export default function Wallet() {
     setLoadingPerfil(true);
 
     try {
+<<<<<<< HEAD
       if (!editAlias && !editEdad && !editDireccion && !editUbicacion && !editSexo) {
+=======
+      if (!editAlias && !editBanco && !editEdad && !editDireccion && !editUbicacion && !editSexo) {
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         throw new Error('Ingrese al menos un campo para actualizar');
       }
 
       const payload = {};
       if (editAlias) payload.alias = editAlias;
+<<<<<<< HEAD
+=======
+      if (editBanco) payload.banco = editBanco;
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       if (editEdad) payload.edad = parseInt(editEdad);
       if (editDireccion) payload.direccion = editDireccion;
       if (editUbicacion) payload.ubicacion = editUbicacion;
@@ -850,6 +1190,10 @@ export default function Wallet() {
 
       setSuccessPerfil('Perfil actualizado exitosamente');
       setEditAlias('');
+<<<<<<< HEAD
+=======
+      setEditBanco('');
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       setEditEdad('');
       setEditDireccion('');
       setEditUbicacion('');
@@ -863,6 +1207,7 @@ export default function Wallet() {
     }
   };
 
+<<<<<<< HEAD
   const handleIngresoMonto = async (e) => {
     e.preventDefault();
     setErrorIngreso('');
@@ -946,6 +1291,8 @@ export default function Wallet() {
     }
   };
 
+=======
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const handleCuponChange = (e) => {
     const { name, value } = e.target;
     setCuponForm(prev => ({
@@ -958,12 +1305,27 @@ export default function Wallet() {
     setCuotas(e.target.value);
   };
 
+<<<<<<< HEAD
+=======
+  const handleMetodoPagoChange = (e) => {
+    setMetodoPago(e.target.value);
+    // Extraer número de cuotas del método de pago si aplica
+    const match = e.target.value.match(/(\d+)_CUOTAS?/);
+    if (match) {
+      setCuotas(match[1]);
+    } else {
+      setCuotas('1');
+    }
+  };
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const calcularCobranza = () => {
     const monto = parseFloat(montoCobranza);
     if (!monto || monto <= 0) return null;
 
     const cantidadCuotas = parseInt(cuotas);
 
+<<<<<<< HEAD
     const defaultCtfPorcentajes = {
       1: 17.85,
       3: 42.19,
@@ -976,24 +1338,104 @@ export default function Wallet() {
       : undefined;
 
     const ctf = Number.isFinite(Number(ctfFromPlans)) ? Number(ctfFromPlans) : (defaultCtfPorcentajes[cantidadCuotas] || 0);
+=======
+    // Porcentajes CTF por método de pago (editables)
+    const metodosPagoCtf = {
+      'QR_INTEROPERABLE_3_0': 0,
+      'QR_MODO_CON_TARJETA': 0,
+      'DEBITO_BANCARIA': 0,
+      'DEBITO_PREPAGA': 0,
+      'DEBITO_ALIMENTAR': 0,
+      'CREDITO_1_CUOTA': 17.85,
+      'CREDITO_2_CUOTAS': 25.50,
+      'CREDITO_3_CUOTAS': 42.19,
+      'CREDITO_6_CUOTAS': 60.28,
+      'CREDITO_9_CUOTAS': 85.00,
+      'CREDITO_12_CUOTAS': 108.69,
+      'CREDITO_18_CUOTAS': 150.00,
+      'CREDITO': 120.00
+    };
+
+    // Buscar CTF desde planes configurados o usar valor por defecto del método
+    let ctf;
+    if (Array.isArray(financingPlans)) {
+      const planFromBackend = financingPlans.find(p => 
+        Number(p.cuotas) === Number(cantidadCuotas) && 
+        Number(p.enabled) === 1
+      );
+      if (planFromBackend && Number.isFinite(Number(planFromBackend.ctf_pct))) {
+        ctf = Number(planFromBackend.ctf_pct);
+      } else {
+        ctf = metodosPagoCtf[metodoPago] || 0;
+      }
+    } else {
+      ctf = metodosPagoCtf[metodoPago] || 0;
+    }
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     const montoConInteres = monto * (1 + (ctf / 100));
     const precioPorCuota = montoConInteres / cantidadCuotas;
 
     return {
       cantidadCuotas,
+<<<<<<< HEAD
       ctf: ctf.toFixed(2),
       precioPorCuota: precioPorCuota.toFixed(2),
       totalADicar: montoConInteres.toFixed(2)
+=======
+      ctf: Number(ctf).toFixed(2),
+      precioPorCuota: Number(precioPorCuota).toFixed(2),
+      totalADicar: montoConInteres.toFixed(2),
+      metodoPago
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     };
   };
 
   const getEstadoColor = (estado) => {
+<<<<<<< HEAD
     switch (estado) {
       case 'PENDIENTE': return 'status-pending';
       case 'APROBADO':
       case 'PAGADO': return 'status-approved';
       case 'RECHAZADO': return 'status-rejected';
       default: return 'status-default';
+=======
+    const st = String(estado || '').trim().toUpperCase();
+    switch (st) {
+      case 'PENDIENTE':
+      case 'PENDIENTE_TOKEN':
+      case 'PENDIENTE_TOKEN2':
+      case 'VALIDATION':
+      case 'PROCESSING':
+        return 'status-pending';
+      case 'APROBADO':
+      case 'PAGADO':
+      case 'APPROVED':
+        return 'status-approved';
+      case 'RECHAZADO':
+      case 'REJECTED':
+      case 'DENEGADO':
+        return 'status-rejected';
+      default:
+        return 'status-default';
+    }
+  };
+
+  const getEstadoLabel = (estado) => {
+    const st = String(estado || '').trim().toUpperCase();
+    switch (st) {
+      case 'APPROVED':
+        return 'APROBADO';
+      case 'REJECTED':
+        return 'RECHAZADO';
+      case 'PENDIENTE_TOKEN':
+      case 'PENDIENTE_TOKEN2':
+      case 'VALIDATION':
+      case 'PROCESSING':
+        return 'PENDIENTE';
+      default:
+        return estado;
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     }
   };
 
@@ -1002,7 +1444,13 @@ export default function Wallet() {
       'CUPON': '📊 Cupón Acreditado',
       'AJUSTE_NEGATIVO': '⚠️ Ajuste',
       'PAGO_RETIRO': '💸 Retiro',
+<<<<<<< HEAD
       'ACREDITACION': '✅ Acreditación'
+=======
+      'ACREDITACION': '✅ Acreditación',
+      'INGRESO': '💰 Ingreso Acreditado',
+      'DEPOSIT_APPROVED': '💰 Ingreso Acreditado'
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     };
     return tipos[tipo] || tipo;
   };
@@ -1012,11 +1460,27 @@ export default function Wallet() {
     setShowCuponAcreditadoModal(true);
   };
 
+<<<<<<< HEAD
+=======
+  const openIngresoAcreditadoModal = (mov) => {
+    setIngresoAcreditadoData(mov || null);
+    setShowIngresoAcreditadoModal(true);
+  };
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const closeCuponAcreditadoModal = () => {
     setShowCuponAcreditadoModal(false);
     setCuponAcreditadoData(null);
   };
 
+<<<<<<< HEAD
+=======
+  const closeIngresoAcreditadoModal = () => {
+    setShowIngresoAcreditadoModal(false);
+    setIngresoAcreditadoData(null);
+  };
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   const getTransactionIcon = (type) => {
     return type === 'INGRESO' ? (
       <FiArrowDownLeft className="transaction-icon income" />
@@ -1298,9 +1762,12 @@ export default function Wallet() {
         </div>
 
         <div className="header-actions">
+<<<<<<< HEAD
           <div className="notificaciones-desktop">
             <Notificaciones cuit={userCuit} />
           </div>
+=======
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
           <button onClick={handleRefresh} className="btn-icon header-action-btn wallet-mobile-refresh-btn" title="Actualizar"><FiRefreshCw /></button>
 
           <button
@@ -1348,7 +1815,10 @@ export default function Wallet() {
                     setShowMobileNotificaciones(true);
                   }}
                 >
+<<<<<<< HEAD
                   <FiBell />
+=======
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                   <span className="wallet-mobile-drawer-item-text">Mis notificaciones</span>
                   {unreadNotifCount > 0 && (
                     <span className="wallet-mobile-drawer-badge">{unreadNotifCount > 9 ? '9+' : unreadNotifCount}</span>
@@ -1381,7 +1851,11 @@ export default function Wallet() {
                     setShowFluxPos(true);
                   }}
                 >
+<<<<<<< HEAD
                   <FiCreditCard /> FluxPOS
+=======
+                  <FiCreditCard /> ARW PAY
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                 </button>
                 <a 
                   href="/soporte.html"
@@ -1505,6 +1979,15 @@ export default function Wallet() {
             </span>
           </div>
           <div className="info-item">
+<<<<<<< HEAD
+=======
+            <span className="info-label">Banco:</span>
+            <span className="info-value">
+              {userData.banco ? userData.banco : <em style={{color: '#999'}}>No configurado</em>}
+            </span>
+          </div>
+          <div className="info-item">
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
             <span className="info-label">Alias:</span>
             <span className="info-value" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               {userData.alias ? userData.alias : <em style={{color: '#999'}}>No configurado</em>}
@@ -1559,7 +2042,10 @@ export default function Wallet() {
               )}
             </div>
               <div className="balance-greeting-small">
+<<<<<<< HEAD
               <h4>Hola, {(userData.firstName) || (userData.razon_social || 'Cliente').split(' ')[0]}</h4>
+=======
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
             </div>
           </div>
         </div>
@@ -1593,6 +2079,7 @@ export default function Wallet() {
 
       {/* BOTONES DE ACCIÓN */}
       <div className="balance-actions">
+<<<<<<< HEAD
        {/*<button onClick={() => setShowIngresoComercioForm(!showIngresoComercioForm)} className="btn-ingreso-comercio">
          <FiPlus /> {showIngresoComercioForm ? 'Cancelar' : 'Ingresar dinero'}
        </button>*/}
@@ -1610,6 +2097,61 @@ export default function Wallet() {
         </button>
       </div>
 
+=======
+        {!isDirectBankMode && (
+          <button
+            type="button"
+            className="btn-ingreso"
+            onClick={() => {
+              setActionError('');
+              navigate('/deposit');
+            }}
+          >
+            <span className="wallet-action-icon">
+              <FiPlusCircle />
+            </span>
+            <span className="wallet-action-label">Ingresar</span>
+          </button>
+        )}
+
+        {!isDirectBankMode && (
+          <button
+            type="button"
+            className="btn-retiro"
+            onClick={() => {
+              setActionError('');
+              setShowRetiroForm(true);
+            }}
+          >
+            <span className="wallet-action-icon">
+              <FiSend />
+            </span>
+            <span className="wallet-action-label">Retirar</span>
+          </button>
+        )}
+        
+        <button onClick={() => setShowCalculadora(!showCalculadora)} className="btn-calculadora">
+          <span className="wallet-action-icon">
+            <FiTrendingUp />
+          </span>
+          <span className="wallet-action-label">{showCalculadora ? 'Cancelar' : 'Calculadora'}</span>
+        </button>
+        
+        <button className="btn-fluxpos" onClick={() => setShowFluxPos(true)}>
+          <span className="wallet-action-icon">
+            <FiCreditCard />
+          </span>
+          <span className="wallet-action-label">ARW PAY</span>
+        </button>
+      </div>
+
+      {actionError && (
+        <div className="alert alert-error" style={{ marginTop: 10 }}>
+          {actionError}
+        </div>
+      )}
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       {/* FLUXPOS */}
       <Modal open={showFluxPos} onClose={() => setShowFluxPos(false)}>
         <div className="fluxpos-modal">
@@ -1623,7 +2165,17 @@ export default function Wallet() {
           <div className="fluxpos-grid">
             <div className="fluxpos-qr-card">
               <div className="fluxpos-qr-wrap">
+<<<<<<< HEAD
                 <img className="fluxpos-qr" src={getFluxPosQrUrl()} alt="QR de pago" />
+=======
+                {fluxPosQrBase64 ? (
+                  <img className="fluxpos-qr" src={`data:image/png;base64,${fluxPosQrBase64}`} alt="QR de pago" />
+                ) : (
+                  <div className="fluxpos-qr" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {loadingFluxPos ? 'Generando QR...' : errorFluxPos ? 'No se pudo generar el QR' : 'QR no disponible'}
+                  </div>
+                )}
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
               </div>
               <div className="fluxpos-qr-meta">
                 <div className="fluxpos-meta-item">
@@ -1662,8 +2214,13 @@ export default function Wallet() {
                     step="0.01"
                   />
                 </div>
+<<<<<<< HEAD
 
               {
+=======
+                <span>En caso de que el monto no sea aplicado, por favor recuerde actualizar el código QR.</span>
+              {/*
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                 <div className="fluxpos-field">
                   <label>Detalle (opcional)</label>
                   <input
@@ -1674,8 +2231,12 @@ export default function Wallet() {
                     maxLength={120}
                   />
                 </div>
+<<<<<<< HEAD
               }
               
+=======
+              */}   
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
               </div>
             </div>
@@ -1683,7 +2244,11 @@ export default function Wallet() {
           </div>
 
           <div className="fluxpos-footer">
+<<<<<<< HEAD
             <button className="btn-secondary" type="button" onClick={createFluxPosPreference} disabled={loadingFluxPos}>Actualizar QR</button>
+=======
+            <button className="btn-secondary" type="button" onClick={createEpagosQr} disabled={loadingFluxPos}>Actualizar QR</button>
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
             <button className="btn-secondary" type="button" onClick={() => setShowFluxPos(false)}>Cerrar</button>
           </div>
         </div>
@@ -1795,8 +2360,12 @@ export default function Wallet() {
                     </button>
                   )}
                   <div style={{ fontSize: 12, opacity: 0.9, fontWeight: 700, cursor: 'pointer', textDecoration: 'underline', color: '#302929ff' }} onClick={() => {
+<<<<<<< HEAD
                        console.log('Click en Más información', { mostrarDetalle, cuponModalVars: window.cuponModalVars });
                        setMostrarDetalle(!mostrarDetalle);
+=======
+                                              setMostrarDetalle(!mostrarDetalle);
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                      }}>
                     Más información
                   </div>
@@ -1842,8 +2411,12 @@ export default function Wallet() {
                 </h3>
               </div><br />
              { /* <div style={{ fontSize: 12, opacity: 0.9, fontWeight: 700, cursor: 'pointer', textDecoration: 'underline', color: '#302929ff' }} onClick={() => {
+<<<<<<< HEAD
                        console.log('Click en Más información', { mostrarDetalle, cuponModalVars: window.cuponModalVars });
                        setMostrarDetalle(!mostrarDetalle);
+=======
+                                              setMostrarDetalle(!mostrarDetalle);
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                      }}>
                     Más información
               </div> */}
@@ -1852,6 +2425,95 @@ export default function Wallet() {
         })()}
       </Modal>
 
+<<<<<<< HEAD
+=======
+      <Modal open={showIngresoAcreditadoModal} onClose={closeIngresoAcreditadoModal} style={{ maxWidth: '400px' }}>
+        {(() => {
+          const bruto = Number(ingresoAcreditadoData?.montoBruto || ingresoAcreditadoData?.monto_bruto || 0);
+          const neto = Number(ingresoAcreditadoData?.neto || 0);
+          const descuentosSum = Number(ingresoAcreditadoData?.arancel || 0) + Number(ingresoAcreditadoData?.comision || 0) + Number(ingresoAcreditadoData?.ajuste || 0);
+          const descuentos = bruto > 0 ? Math.max(0, bruto - neto) : Math.max(0, descuentosSum);
+          const estado = String(ingresoAcreditadoData?.estado || '').toUpperCase() || '-';
+          const fechaText = ingresoAcreditadoData?.created_at ? formatDate(ingresoAcreditadoData.created_at) : '-';
+          const motivo = ingresoAcreditadoData?.detalle_descripcion || ingresoAcreditadoData?.descripcion || 'Ingreso validado por administración';
+          const destinoCuit = ingresoAcreditadoData?.cuit || userData?.cuit || '-';
+          const destinoCuenta = userData?.cbu_registro || userData?.alias || 'Tu cuenta';
+
+          return (
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
+                <div style={{ fontSize: 18, fontWeight: 900 }}>Detalles del ingreso</div>
+              </div>
+
+              <div
+                style={{
+                  borderRadius: 16,
+                  padding: 12,
+                  color: '#fff',
+                  background: 'linear-gradient(135deg, #4b73f7ff 0%, #ec4899 55%, #f59e0b 120%)',
+                  border: '2px solid #34d399',
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
+                }}
+              >
+                <div style={{ fontSize: 12, opacity: 0.9, fontWeight: 700 }}>Neto liquidado</div>
+                <div style={{ fontSize: 32, fontWeight: 900, letterSpacing: 0.2, marginTop: 4 }}>{formatCurrency(neto)}</div>
+
+                <div style={{ marginTop: 12, fontSize: 12, opacity: 0.9, fontWeight: 700 }}>Descuentos</div>
+                <div style={{ fontSize: 18, fontWeight: 900 }}>{`- ${formatCurrency(descuentos)}`}</div>
+
+                <div style={{ marginTop: 12, fontSize: 12, opacity: 0.9, fontWeight: 700 }}>Monto bruto</div>
+                <div style={{ fontSize: 18, fontWeight: 900 }}>{formatCurrency(bruto)}</div>
+
+                <div style={{ height: 1, background: 'rgba(255,255,255,0.35)', margin: '14px 0' }} />
+
+                <div style={{ fontSize: 14, fontWeight: 800 }}>{`Estado: INGRESO ${estado}`}</div>
+                <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <div style={{ fontSize: 12, opacity: 0.9, fontWeight: 700 }}>Fecha:</div>
+                  <div style={{ fontFamily: 'Courier New, monospace', fontWeight: 900 }}>{fechaText}</div>
+                </div>
+              </div>
+
+              <div style={{ marginTop: 12, borderRadius: 16, background: '#f3e8ff', padding: 10, border: '1px solid #e9d5ff' }}>
+                <div style={{ fontSize: 14, fontWeight: 900, color: '#1f2937' }}>Tipo</div>
+                <div style={{ marginTop: 6, fontWeight: 900, color: '#1d4ed8' }}>{`INGRESO`}</div>
+                <div style={{ height: 1, background: '#e9d5ff', margin: '12px 0' }} />
+                <div style={{ fontSize: 14, fontWeight: 900, color: '#1f2937' }}>Detalle</div>
+                <div style={{ marginTop: 6, fontWeight: 700, color: '#111827' }}>{motivo || '-'}</div>
+              </div>
+
+              <div style={{ marginTop: 12, borderRadius: 16, background: '#fff', padding: 10, border: '1px solid #e5e7eb' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{ width: 28, height: 28, borderRadius: 10, background: '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: '#6b7280' }}>↓</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 900, color: '#111827' }}>ADMINISTRACIÓN</div>
+                    <div style={{ marginTop: 2, fontSize: 12, fontWeight: 800, color: '#374151' }}>{fechaText}</div>
+                  </div>
+                </div>
+
+                <div style={{ height: 1, background: '#f3f4f6', margin: '12px 0' }} />
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{ width: 28, height: 28, borderRadius: 10, background: '#eef2ff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: '#4f46e5' }}>↑</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 12, fontWeight: 900, color: '#6b7280' }}>Para</div>
+                    <div style={{ marginTop: 2, fontSize: 12, fontWeight: 800, color: '#374151' }}>{`CUIL/CUIT: ${destinoCuit}`}</div>
+                    <div style={{ marginTop: 2, fontSize: 12, fontWeight: 700, color: '#9ca3af' }}>{destinoCuenta}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ height: 1, background: '#f3f4f6', margin: '12px 0' }}>
+                <h3 style={{ marginTop: 2, fontSize: 12, fontWeight: 800, color: '#374151' }}>
+                  Pago procesado: La acreditación es inmediata, en algunos casos puede demorar hasta 72 hs hábiles bancarias
+                  según banco o billetera receptora.
+                </h3>
+              </div>
+            </div>
+          );
+        })()}
+      </Modal>
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       {/* INFORMACIÓN ADICIONAL - SE MUESTRA AL HACER CLIC EN "MÁS INFORMACIÓN" */}
   {mostrarDetalle && (
   <>
@@ -1923,7 +2585,11 @@ export default function Wallet() {
       <div
         style={{
           marginTop: '8px',
+<<<<<<< HEAD
           background: '#0b2a6a',
+=======
+          background: 'linear-gradient(90deg, #d63384 0%, #a855f7 100%)',
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
           color: '#fff',
           fontWeight: 900,
           textAlign: 'center',
@@ -1942,9 +2608,14 @@ export default function Wallet() {
           overflow: 'hidden'
         }}
       >
+<<<<<<< HEAD
         <div style={{ padding: '8px', background: '#f9a8d4' }}>
           {console.log('Datos del cupón:', cuponAcreditadoData)}
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+=======
+        <div style={{ padding: '8px', background: '#fbcfe8' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
             <tbody>
               <tr>
                 <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0' }}>
@@ -1956,7 +2627,11 @@ export default function Wallet() {
               </tr>
 
               <tr>
+<<<<<<< HEAD
                 <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0' }}>
+=======
+                <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0' }}>  
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                   Comisión Flux
                 </td>
                 <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0', textAlign: 'right' }}>
@@ -2043,7 +2718,11 @@ export default function Wallet() {
       <button
         onClick={() => setMostrarDetalle(false)}
         style={{
+<<<<<<< HEAD
           background: '#0f172a',
+=======
+          background: 'linear-gradient(90deg, #d63384 0%, #a855f7 100%)',
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
           color: '#fff',
           border: 'none',
           padding: '8px 16px',
@@ -2073,6 +2752,13 @@ export default function Wallet() {
             <input type="text" maxLength="50" placeholder="Ej: MiComercio" value={editAlias} onChange={e => setEditAlias(e.target.value)} />
           </div>
           <div className="form-group">
+<<<<<<< HEAD
+=======
+            <label>Banco</label>
+            <input type="text" maxLength="120" placeholder="Ej: Banco Nación" value={editBanco} onChange={e => setEditBanco(e.target.value)} />
+          </div>
+          <div className="form-group">
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
             <label>Edad</label>
             <input type="number" min="0" max="150" placeholder="Ej: 35" value={editEdad} onChange={e => setEditEdad(e.target.value)} />
           </div>
@@ -2099,6 +2785,7 @@ export default function Wallet() {
         </form>
       </Modal>
 
+<<<<<<< HEAD
       {/* FORMULARIO INGRESO DE DINERO */}
       <Modal open={showIngresoForm} onClose={() => setShowIngresoForm(false)}>
         <h3>Ingresar Dinero a la Billetera</h3>
@@ -2137,6 +2824,8 @@ export default function Wallet() {
         </form>
       </Modal>
 
+=======
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       {/* FORMULARIO RETIRO */}
       <Modal open={showRetiroForm} onClose={() => setShowRetiroForm(false)}>
         <h3>Solicitar Retiro</h3>
@@ -2152,7 +2841,20 @@ export default function Wallet() {
           )}
           <div className="form-group">
             <label>Monto *</label>
+<<<<<<< HEAD
             <input type="number" value={montoRetiro} onChange={e => setMontoRetiro(e.target.value)} />
+=======
+            <input
+              type="text"
+              inputMode="decimal"
+              value={montoRetiro}
+              onChange={(e) => setMontoRetiro(formatArAmountInput(e.target.value))}
+              placeholder="0,00"
+            />
+            <div style={{ fontSize: 12, color: '#6b7280', marginTop: 6 }}>
+              Podés escribirlo <b>dígito por dígito</b> o <b>pegarlo</b> directamente. Formato: <b>8.100,32</b>
+            </div>
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
           </div>
           <div className="form-group">
             <label>CBU *</label>
@@ -2177,13 +2879,23 @@ export default function Wallet() {
           setShowRetiroTokenModal(false);
           setRetiroToken('');
           setRetiroTokenRetiroId(null);
+<<<<<<< HEAD
+=======
+          setRetiroTokenStep(1);
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
           setErrorRetiroToken('');
           setSuccessRetiroToken('');
         }}
       >
         <h3>Autorizar Retiro</h3>
         <div style={{ fontSize: 13, color: '#6b7280', marginBottom: 10 }}>
+<<<<<<< HEAD
           Ingresá el código que te enviamos por correo para autorizar el retiro.
+=======
+          {retiroTokenStep === 2
+            ? 'Ingresá el segundo código que te enviamos por correo para confirmar el retiro.'
+            : 'Ingresá el código que te enviamos por correo para autorizar el retiro.'}
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         </div>
         {errorRetiroToken && <div className="alert alert-error">{errorRetiroToken}</div>}
         {successRetiroToken && <div className="alert alert-success">{successRetiroToken}</div>}
@@ -2213,7 +2925,20 @@ export default function Wallet() {
         <form onSubmit={(e) => handleSolicitarRetiro(e, true)}>
           <div className="form-group">
             <label>Monto *</label>
+<<<<<<< HEAD
             <input type="number" value={montoRetiro} onChange={e => setMontoRetiro(e.target.value)} />
+=======
+            <input
+              type="text"
+              inputMode="decimal"
+              value={montoRetiro}
+              onChange={(e) => setMontoRetiro(formatArAmountInput(e.target.value))}
+              placeholder="0,00"
+            />
+            <div style={{ fontSize: 12, color: '#6b7280', marginTop: 6 }}>
+              Podés escribirlo <b>dígito por dígito</b> o <b>pegarlo</b> directamente. Formato: <b>8.100,32</b>
+            </div>
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
           </div>
           <div className="form-group">
             <label>CBU *</label>
@@ -2248,6 +2973,7 @@ export default function Wallet() {
             <label><FiDollarSign /> Monto a Cobrar *</label>
             <input type="number" value={montoCobranza} onChange={e => setMontoCobranza(e.target.value)} placeholder="0.00" step="0.01" min="0" />
           </div>
+<<<<<<< HEAD
           {/* CUOTAS */}
           <div className="form-group">
             <label>Cuotas</label>
@@ -2271,10 +2997,81 @@ export default function Wallet() {
               })()}
             </select>
           </div>
+=======
+          {/* MÉTODO DE PAGO */}
+          <div className="form-group">
+            <label>Método de Pago</label>
+            <select value={metodoPago} onChange={handleMetodoPagoChange}>
+              <option value="QR_INTEROPERABLE_3_0">QR Interoperable 3.0</option>
+              <option value="QR_MODO_CON_TARJETA">QR Modo con Tarjeta</option>
+              <option value="DEBITO_BANCARIA">Débito Bancaria</option>
+              <option value="DEBITO_PREPAGA">Débito Prepagas</option>
+              <option value="DEBITO_ALIMENTAR">Débito Alimentario</option>
+              <option value="CREDITO_1_CUOTA">Crédito 1 Cuota</option>
+              <option value="CREDITO_2_CUOTAS">Crédito 2 Cuotas</option>
+              <option value="CREDITO_3_CUOTAS">Crédito 3 Cuotas</option>
+              <option value="CREDITO_6_CUOTAS">Crédito 6 Cuotas</option>
+              <option value="CREDITO_9_CUOTAS">Crédito 9 Cuotas</option>
+              <option value="CREDITO_12_CUOTAS">Crédito 12 Cuotas</option>
+              <option value="CREDITO_18_CUOTAS">Crédito 18 Cuotas</option>
+              <option value="CREDITO">Crédito (Sin cuotas fijas)</option>
+            </select>
+          </div>
+          {/* CUOTAS (solo para métodos que usan cuotas) */}
+          {(metodoPago.includes('CREDITO') && metodoPago !== 'CREDITO') && (
+            <div className="form-group">
+              <label>Cuotas</label>
+              <select value={cuotas} onChange={handleCuotasChange}>
+                {(() => {
+                  const MAX_CUOTAS = 24;
+                  const enabled = (financingPlans || [])
+                    .filter(p => Number(p.enabled) === 1)
+                    .filter(p => Number(p.cuotas) > 0 && Number(p.cuotas) <= MAX_CUOTAS)
+                    .sort((a, b) => Number(a.cuotas) - Number(b.cuotas));
+                  const opts = enabled.length > 0
+                    ? enabled.map(p => ({ cuotas: Number(p.cuotas) }))
+                    : [{ cuotas: 1 }, { cuotas: 3 }, { cuotas: 6 }, { cuotas: 12 }];
+
+                  return opts.map(p => (
+                    <option key={String(p.cuotas)} value={String(p.cuotas)}>
+                      {String(p.cuotas)} {Number(p.cuotas) === 1 ? 'cuota' : 'cuotas'}
+                    </option>
+                  ));
+                })()}
+              </select>
+            </div>
+          )}
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
           {/* RESULTADOS */}
           {montoCobranza && calcularCobranza() && (
             <div className="calculadora-resultados">
               <div className="resultado-item">
+<<<<<<< HEAD
+=======
+                <span className="resultado-label">Método de Pago:</span>
+                <span className="resultado-valor">
+                  {(() => {
+                    const metodos = {
+                      'QR_INTEROPERABLE_3_0': 'QR Interoperable 3.0',
+                      'QR_MODO_CON_TARJETA': 'QR Modo con Tarjeta',
+                      'DEBITO_BANCARIA': 'Débito Bancaria',
+                      'DEBITO_PREPAGA': 'Débito Prepagas',
+                      'DEBITO_ALIMENTAR': 'Débito Alimentario',
+                      'CREDITO_1_CUOTA': 'Crédito 1 Cuota',
+                      'CREDITO_2_CUOTAS': 'Crédito 2 Cuotas',
+                      'CREDITO_3_CUOTAS': 'Crédito 3 Cuotas',
+                      'CREDITO_6_CUOTAS': 'Crédito 6 Cuotas',
+                      'CREDITO_9_CUOTAS': 'Crédito 9 Cuotas',
+                      'CREDITO_12_CUOTAS': 'Crédito 12 Cuotas',
+                      'CREDITO_18_CUOTAS': 'Crédito 18 Cuotas',
+                      'CREDITO': 'Crédito (Sin cuotas fijas)'
+                    };
+                    return metodos[metodoPago] || metodoPago;
+                  })()}
+                </span>
+              </div>
+              <div className="resultado-item">
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                 <span className="resultado-label">Cantidad de cuotas:</span>
                 <span className="resultado-valor">{calcularCobranza().cantidadCuotas}</span>
               </div>
@@ -2306,7 +3103,49 @@ export default function Wallet() {
       {/* MOVIMIENTOS */}
       <div className="movimientos-card">
         <div className="movimientos-header">
+<<<<<<< HEAD
           <h3>Historial de Movimientos</h3>
+=======
+          <div className="movimientos-header-left">
+            <button
+              type="button"
+              className={`mov-tab mov-tab-title ${movimientosTab === 'ALL' ? 'active' : ''}`}
+              onClick={() => setMovimientosTab('ALL')}
+              title="Ver todos los movimientos"
+            >
+              Historial
+            </button>
+            <div className="mov-tabs" role="tablist" aria-label="Filtros de movimientos">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={movimientosTab === 'CUPON'}
+                className={`mov-tab ${movimientosTab === 'CUPON' ? 'active' : ''}`}
+                onClick={() => setMovimientosTab(prev => (prev === 'CUPON' ? 'ALL' : 'CUPON'))}
+              >
+                Cupón
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={movimientosTab === 'INGRESO'}
+                className={`mov-tab ${movimientosTab === 'INGRESO' ? 'active' : ''}`}
+                onClick={() => setMovimientosTab(prev => (prev === 'INGRESO' ? 'ALL' : 'INGRESO'))}
+              >
+                Ingreso
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={movimientosTab === 'RETIRO'}
+                className={`mov-tab ${movimientosTab === 'RETIRO' ? 'active' : ''}`}
+                onClick={() => setMovimientosTab(prev => (prev === 'RETIRO' ? 'ALL' : 'RETIRO'))}
+              >
+                Retiro
+              </button>
+            </div>
+          </div>
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
           <button onClick={downloadHistorialExcel} className="btn-download-excel-small" title="Descargar historial completo en Excel">
             <FiDownload /> Descargar Excel
           </button>
@@ -2320,7 +3159,11 @@ export default function Wallet() {
               id: `retiro-${r.id}`,
               _source: 'retiro',
               tipo_movimiento: 'PAGO_RETIRO',
+<<<<<<< HEAD
               descripcion: `Retiro (${estado})`,
+=======
+              descripcion: `Retiro (${getEstadoLabel(estado)})`,
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
               numero_lote: null,
               created_at: getRetiroEventAt(r),
               estado,
@@ -2337,7 +3180,20 @@ export default function Wallet() {
               return tb - ta;
             });
 
+<<<<<<< HEAD
           if (lista.length === 0) {
+=======
+          const listaFiltrada = lista.filter((m) => {
+            if (movimientosTab === 'ALL') return true;
+            const tipo = String(m?.tipo_movimiento || '').toUpperCase();
+            if (movimientosTab === 'RETIRO') return tipo === 'PAGO_RETIRO';
+            if (movimientosTab === 'CUPON') return tipo === 'CUPON';
+            if (movimientosTab === 'INGRESO') return tipo === 'INGRESO';
+            return true;
+          });
+
+          if (listaFiltrada.length === 0) {
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
             return (
               <div className="no-movimientos">
                 <FiX className="no-movimientos-icon" />
@@ -2348,7 +3204,11 @@ export default function Wallet() {
 
           return (
             <div className="movimientos-list">
+<<<<<<< HEAD
               {lista.map(mov => (
+=======
+              {listaFiltrada.map(mov => (
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                 <div
                   key={mov.id}
                   className="movimiento-item"
@@ -2357,21 +3217,49 @@ export default function Wallet() {
                   onClick={() => {
                     if (selectMovMode) return;
                     if (mov._source !== 'transaccion') return;
+<<<<<<< HEAD
                     if (String(mov.tipo_movimiento || '').toUpperCase() !== 'CUPON') return;
                     const est = String(mov.estado || '').toUpperCase();
                     if (!['APROBADO', 'PAGADO'].includes(est)) return;
                     openCuponAcreditadoModal(mov);
+=======
+                    const tipo = String(mov.tipo_movimiento || '').toUpperCase();
+                    const est = String(mov.estado || '').toUpperCase();
+                    if (!['APROBADO', 'PAGADO'].includes(est)) return;
+                    if (tipo === 'CUPON') {
+                      openCuponAcreditadoModal(mov);
+                      return;
+                    }
+                    if (tipo === 'INGRESO') {
+                      openIngresoAcreditadoModal(mov);
+                    }
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                   }}
                   onKeyDown={(e) => {
                     if (e.key !== 'Enter') return;
                     if (selectMovMode) return;
                     if (mov._source !== 'transaccion') return;
+<<<<<<< HEAD
                     if (String(mov.tipo_movimiento || '').toUpperCase() !== 'CUPON') return;
                     const est = String(mov.estado || '').toUpperCase();
                     if (!['APROBADO', 'PAGADO'].includes(est)) return;
                     openCuponAcreditadoModal(mov);
                   }}
                   style={{ cursor: (!selectMovMode && mov._source === 'transaccion' && String(mov.tipo_movimiento || '').toUpperCase() === 'CUPON' && ['APROBADO', 'PAGADO'].includes(String(mov.estado || '').toUpperCase())) ? 'pointer' : 'default' }}
+=======
+                    const tipo = String(mov.tipo_movimiento || '').toUpperCase();
+                    const est = String(mov.estado || '').toUpperCase();
+                    if (!['APROBADO', 'PAGADO'].includes(est)) return;
+                    if (tipo === 'CUPON') {
+                      openCuponAcreditadoModal(mov);
+                      return;
+                    }
+                    if (tipo === 'INGRESO') {
+                      openIngresoAcreditadoModal(mov);
+                    }
+                  }}
+                  style={{ cursor: (!selectMovMode && mov._source === 'transaccion' && ['CUPON', 'INGRESO'].includes(String(mov.tipo_movimiento || '').toUpperCase()) && ['APROBADO', 'PAGADO'].includes(String(mov.estado || '').toUpperCase())) ? 'pointer' : 'default' }}
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                 >
                   {selectMovMode && mov._source === 'transaccion' && (
                     <label className="movimiento-select">
@@ -2394,6 +3282,20 @@ export default function Wallet() {
                     <div className="movimiento-tipo">{getTipoMovimiento(mov.tipo_movimiento)}</div>
                     <div className="movimiento-meta">
                       {mov.descripcion && <span>{mov.descripcion}</span>}
+<<<<<<< HEAD
+=======
+                      {String(mov.tipo_movimiento || '').toUpperCase() === 'INGRESO' && (
+                        (() => {
+                          const bruto = Number(mov.montoBruto || mov.monto_bruto || 0);
+                          const neto = Number(mov.neto || 0);
+                          const descuentosSum = Number(mov.arancel || 0) + Number(mov.comision || 0) + Number(mov.ajuste || 0);
+                          const descuentos = bruto > 0 ? Math.max(0, bruto - neto) : Math.max(0, descuentosSum);
+                          return (
+                            <span>{`Bruto: ${formatCurrency(bruto)} | Descuentos: ${formatCurrency(descuentos)} | Neto: ${formatCurrency(neto)}`}</span>
+                          );
+                        })()
+                      )}
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                       {(['ACREDITACION', 'AJUSTE_NEGATIVO'].includes(String(mov.tipo_movimiento || '').toUpperCase()) && String(mov.estado || '').toUpperCase() === 'RECHAZADO' && getMovimientoMotivo(mov)) && (
                         <span>{`Motivo: ${getMovimientoMotivo(mov)}`}</span>
                       )}
@@ -2433,7 +3335,11 @@ export default function Wallet() {
 
                   <div className="movimiento-monto">
                     <div className={`monto ${Number(mov.neto || 0) >= 0 ? 'positivo' : 'negativo'}`}>{formatCurrency(Number(mov.neto || 0))}</div>
+<<<<<<< HEAD
                     <span className={`status ${getEstadoColor(mov.estado)}`}>{mov.estado}</span>
+=======
+                    <span className={`status ${getEstadoColor(mov.estado)}`}>{getEstadoLabel(mov.estado)}</span>
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                   </div>
                 </div>
               ))}
@@ -2456,14 +3362,22 @@ export default function Wallet() {
       </Modal>
 
       {/* RETIROS RECHAZADOS */}
+<<<<<<< HEAD
       {retiros.some(r => ['RECHAZADO', 'RECHAZADA', 'REJECTED', 'DENEGADO', 'DENEGADA'].includes(r.estado)) && (
+=======
+      {retiros.some(r => ['RECHAZADO', 'RECHAZADA', 'REJECTED', 'DENEGADO', 'DENEGADA'].includes(String(r?.estado || '').toUpperCase())) && (
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         <div className="retiros-paid-card">
           <div className="movimientos-header">
             <h3>Retiros Rechazados</h3>
           </div>
           <div className="retiros-list">
             {retiros
+<<<<<<< HEAD
               .filter(r => ['RECHAZADO', 'RECHAZADA', 'REJECTED', 'DENEGADO', 'DENEGADA'].includes(r.estado))
+=======
+              .filter(r => ['RECHAZADO', 'RECHAZADA', 'REJECTED', 'DENEGADO', 'DENEGADA'].includes(String(r?.estado || '').toUpperCase()))
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
               .map(r => (
                 <div key={r.id} className="retiro-item rejected">
                   <div className="retiro-info">
@@ -2471,7 +3385,11 @@ export default function Wallet() {
                     <div className="movimiento-fecha">{formatDate(getRetiroRejectedAt(r))}</div>
                     <div>{getRetiroMotivo(r) ? `Motivo: ${getRetiroMotivo(r)}` : 'Motivo: -'}</div>
                   </div>
+<<<<<<< HEAD
                   <span className="status status-rejected">✕ {r.estado}</span>
+=======
+                  <span className="status status-rejected">✕ {getEstadoLabel(r.estado)}</span>
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
                 </div>
               ))}
           </div>
@@ -2479,13 +3397,21 @@ export default function Wallet() {
       )}
 
       {/* RETIROS PROCESADOS */}
+<<<<<<< HEAD
       {retiros.some(r => r.estado === 'PENDIENTE') && (
+=======
+      {retiros.some(r => ['APROBADO', 'PAGADO', 'APPROVED'].includes(String(r?.estado || '').toUpperCase())) && (
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         <div className="retiros-paid-card">
           <div className="movimientos-header">
             <h3>Retiros Procesados</h3>
           </div>
           <div className="retiros-list">
+<<<<<<< HEAD
             {retiros.filter(r => r.estado === 'PENDIENTE').map(r => (
+=======
+            {retiros.filter(r => ['APROBADO', 'PAGADO', 'APPROVED'].includes(String(r?.estado || '').toUpperCase())).map(r => (
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
               <div key={r.id} className="retiro-item paid">
                 {selectRetPaidMode && (
                   <label className="movimiento-select">
@@ -2508,13 +3434,18 @@ export default function Wallet() {
                 >
                   Descargar
                 </button>
+<<<<<<< HEAD
                 <span className="status status-pending">• PENDIENTE</span>
+=======
+                <span className="status status-approved">• {getEstadoLabel(r.estado)}</span>
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
               </div>
             ))}
           </div>
         </div>
       )}
 
+<<<<<<< HEAD
       <Modal open={showConfirmDeleteRetPaid} onClose={() => setShowConfirmDeleteRetPaid(false)}>
         <h3>{deleteRetPaidMode === 'all' ? 'Eliminar todos los retiros procesados' : 'Eliminar retiros procesados seleccionados'}</h3>
         <p>
@@ -2647,6 +3578,8 @@ export default function Wallet() {
           </div>
         </div>
       </Modal>
+=======
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     </div>
   );
 }

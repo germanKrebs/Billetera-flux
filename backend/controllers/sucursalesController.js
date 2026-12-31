@@ -63,6 +63,29 @@ export const obtenerTerminalesPorSucursal = async (req, res) => {
   }
 };
 
+<<<<<<< HEAD
+=======
+export const moverTerminalASucursal = async (req, res) => {
+  try {
+    const { terminalId } = req.params;
+    const { sucursal_id } = req.body;
+    if (!terminalId) return res.status(400).json({ ok: false, msg: 'terminalId requerido' });
+    if (!sucursal_id) return res.status(400).json({ ok: false, msg: 'sucursal_id requerido' });
+
+    const [termRows] = await db.query('SELECT id, sucursal_id FROM terminales WHERE id = ? LIMIT 1', [terminalId]);
+    if (!termRows.length) return res.status(404).json({ ok: false, msg: 'Terminal no encontrada' });
+
+    const [sucRows] = await db.query('SELECT id FROM sucursales WHERE id = ? LIMIT 1', [sucursal_id]);
+    if (!sucRows.length) return res.status(404).json({ ok: false, msg: 'Sucursal destino no encontrada' });
+
+    await db.query('UPDATE terminales SET sucursal_id = ? WHERE id = ?', [sucursal_id, terminalId]);
+    return res.json({ ok: true });
+  } catch (e) {
+    return res.status(500).json({ ok: false, msg: 'Error al mover terminal' });
+  }
+};
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 // ADMIN: Agregar terminal a sucursal
 export const agregarTerminalASucursal = async (req, res) => {
   try {
@@ -93,7 +116,22 @@ export const eliminarTerminalDeSucursal = async (req, res) => {
     if (terminales.length === 0) {
       return res.status(404).json({ ok: false, msg: 'Terminal no encontrada para esta sucursal' });
     }
+<<<<<<< HEAD
     await db.query('DELETE FROM terminales WHERE id = ?', [terminalId]);
+=======
+
+    await db.query('START TRANSACTION');
+    try {
+      await db.query('UPDATE cupones SET terminal_id = NULL WHERE terminal_id = ?', [terminalId]);
+      await db.query('UPDATE movimientos SET terminal_id = NULL WHERE terminal_id = ?', [terminalId]);
+      await db.query('DELETE FROM terminales WHERE id = ?', [terminalId]);
+      await db.query('COMMIT');
+    } catch (inner) {
+      await db.query('ROLLBACK');
+      throw inner;
+    }
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     res.json({ ok: true, msg: 'Terminal eliminada correctamente' });
   } catch (e) {
     console.error(e);

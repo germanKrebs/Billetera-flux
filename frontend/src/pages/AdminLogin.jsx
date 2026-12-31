@@ -13,6 +13,9 @@ export default function AdminLogin() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showRedirectModal, setShowRedirectModal] = useState(false);
+  const rateLimitMessage = sessionStorage.getItem('rateLimitMessage');
+  const rateLimitUntil = Number(sessionStorage.getItem('rateLimitUntil') || 0);
+  const rateLimited = Boolean(rateLimitMessage) && Date.now() < rateLimitUntil;
   //"https://u.today/sites/default/files/styles/1600x900/public/2023-01/Flux.jpg";
   //const adminBackground = "/src/assets/images/flux.JFIF";
   const normalizeCuit = (value) => String(value ?? "").replace(/[^0-9]/g, "");
@@ -80,12 +83,13 @@ export default function AdminLogin() {
         </Link>
         <div className="form-header" style={{ textAlign: 'center', margin: '5px 0 5px' }}>
           <img 
-            src={fluxAdminLogo} 
+            src={fluxAdminLogo}
             alt="Logo" 
             style={{ maxWidth: '150px', height: 'auto' }} 
           />
         </div>
 
+        {rateLimited && <div className="alert alert-error">{rateLimitMessage}</div>}
         {error && <div className="alert alert-error">{error}</div>}
 
         <form onSubmit={login} className="auth-form">
@@ -143,6 +147,11 @@ export default function AdminLogin() {
           </div>
 
         </form>
+
+        <div className="auth-footer">
+          ¿No tenés usuario admin?{" "}
+          <Link to="/register?admin=1" className="auth-link">Registrarse</Link>
+        </div>
       </div>
 
       {showRedirectModal && (

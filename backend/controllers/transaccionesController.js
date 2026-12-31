@@ -3,16 +3,68 @@ import nodemailer from 'nodemailer';
 import { db } from '../config/db.js';
 import { crearNotificacionCupon, crearNotificacionAjuste, crearNotificacionRetiro } from './notificacionesController.js';
 
+<<<<<<< HEAD
 const mailer = nodemailer.createTransport({
   host: process.env.MAIL_HOST,
   port: Number(process.env.MAIL_PORT) || 587,
   secure: false,
+=======
+const mailPort = Number(process.env.MAIL_PORT) || 587;
+const mailSecureEnv = String(process.env.MAIL_SECURE || '').trim().toLowerCase();
+const mailSecure = mailSecureEnv ? (mailSecureEnv === 'true' || mailSecureEnv === '1') : (mailPort === 465);
+const mailFamily = Number(process.env.MAIL_FAMILY || 0);
+const mailRequireTlsEnv = String(process.env.MAIL_REQUIRE_TLS || '').trim().toLowerCase();
+const mailRequireTls = mailRequireTlsEnv
+  ? (mailRequireTlsEnv === 'true' || mailRequireTlsEnv === '1')
+  : (!mailSecure && mailPort === 587);
+
+const mailer = nodemailer.createTransport({
+  host: process.env.MAIL_HOST,
+  port: mailPort,
+  secure: mailSecure,
+  ...(mailFamily ? { family: mailFamily } : {}),
+  requireTLS: mailRequireTls,
+  connectionTimeout: Number(process.env.MAIL_CONNECTION_TIMEOUT_MS || 8000),
+  greetingTimeout: Number(process.env.MAIL_GREETING_TIMEOUT_MS || 8000),
+  socketTimeout: Number(process.env.MAIL_SOCKET_TIMEOUT_MS || 12000),
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   auth: {
     user: process.env.MAIL_USER,
     pass: process.env.MAIL_PASS,
   },
 });
 
+<<<<<<< HEAD
+=======
+// Cola simple en memoria para enviar emails sin bloquear requests.
+// Limita concurrencia para evitar saturar el SMTP.
+const CUPON_EMAIL_CONCURRENCY = Number(process.env.CUPON_EMAIL_CONCURRENCY || 3);
+const cuponEmailQueue = [];
+let cuponEmailActive = 0;
+
+const pumpCuponEmailQueue = () => {
+  while (cuponEmailActive < CUPON_EMAIL_CONCURRENCY && cuponEmailQueue.length > 0) {
+    const movimientoId = cuponEmailQueue.shift();
+    cuponEmailActive += 1;
+    Promise.resolve()
+      .then(() => enviarCuponEmailInternal(movimientoId))
+      .catch(() => {
+        // no-op: no interrumpimos la cola por fallos de SMTP
+      })
+      .finally(() => {
+        cuponEmailActive -= 1;
+        setImmediate(pumpCuponEmailQueue);
+      });
+  }
+};
+
+const enqueueCuponEmail = (movimientoId) => {
+  if (!movimientoId) return;
+  cuponEmailQueue.push(Number(movimientoId));
+  setImmediate(pumpCuponEmailQueue);
+};
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 // UTILIDADES
 const getClientIp = (req) => {
   return req.headers['x-forwarded-for']?.split(',')[0].trim() || 
@@ -40,7 +92,11 @@ const ensureCuponesExtraColumns = async () => {
        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cupones' AND COLUMN_NAME = ?`,
       [column]
     );
+<<<<<<< HEAD
     if (!cols || cols.length === 0) {
+=======
+    if (!cols.length) {
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       await db.query(ddl);
     }
   };
@@ -53,6 +109,7 @@ const ensureCuponesExtraColumns = async () => {
   await ensureColumn('cbu_cvu', "ALTER TABLE cupones ADD COLUMN cbu_cvu VARCHAR(50) NULL");
 };
 
+<<<<<<< HEAD
 const generarCodigoCupon = async () => {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   for (let i = 0; i < 25; i++) {
@@ -293,14 +350,189 @@ export const enviarCuponEmail = async (req, res) => {
         <div style="max-width:720px; margin:0 auto; border:1px solid #e5e7eb; border-radius:12px; overflow:hidden;">
           <div style="padding:18px 20px; background:#ffffff; text-align:center;">
             <img 
+=======
+const ensureCuentasBancariasClienteTable = async () => {
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS cuentas_bancarias_cliente (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      cliente_id INT NOT NULL,
+      cbu VARCHAR(50) NOT NULL,
+      alias VARCHAR(50) NULL,
+      banco VARCHAR(120) NULL,
+      is_default TINYINT(1) DEFAULT 0,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE CASCADE
+    )
+  `);
+};
+
+const resolveCbuCvuForMovimiento = async ({ cuit }) => {
+  await ensureCuentasBancariasClienteTable();
+
+  const normalizedCuit = String(cuit || '').replace(/[^0-9]/g, '');
+  if (!normalizedCuit) return null;
+
+  const [defRows] = await db.query(
+    `SELECT cb.cbu
+     FROM clientes cl
+     LEFT JOIN cuentas_bancarias_cliente cb ON cb.cliente_id = cl.id AND cb.is_default = 1
+     WHERE REPLACE(cl.cuit, '-', '') = ?
+     LIMIT 1`,
+    [normalizedCuit]
+  );
+  const defCbu = defRows?.[0]?.cbu;
+  if (defCbu) return String(defCbu);
+
+  const [regRows] = await db.query(
+    `SELECT cbu_registro
+     FROM clientes
+     WHERE REPLACE(cuit, '-', '') = ?
+     LIMIT 1`,
+    [normalizedCuit]
+  );
+  const regCbu = regRows?.[0]?.cbu_registro;
+  if (regCbu) return String(regCbu);
+
+  return null;
+};
+
+const ensureCuponEmailLogsTable = async () => {
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS cupon_email_logs (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      movimiento_id INT NOT NULL,
+      email VARCHAR(255) NULL,
+      sent_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uniq_movimiento (movimiento_id)
+    )
+  `);
+};
+
+const enviarCuponEmailInternal = async (movimientoId) => {
+  await ensureCuponesExtraColumns();
+  await ensureCuponEmailLogsTable();
+
+  // Idempotencia fuerte:
+  // 1) Intentar reservar el envío antes de mandar el correo.
+  // 2) Si ya existe el log (unique movimiento_id), omitimos.
+  // 3) Si el envío falla, eliminamos la reserva para permitir reintento.
+  try {
+    await db.query('INSERT INTO cupon_email_logs (movimiento_id, email) VALUES (?, NULL)', [movimientoId]);
+  } catch (e) {
+    return { ok: true, skipped: true };
+  }
+
+  const [rows] = await db.query(
+    `SELECT
+      m.id,
+      m.cuit,
+      m.montoBruto,
+      m.arancel,
+      m.ajuste,
+      m.comision,
+      m.neto,
+      m.estado,
+      m.created_at,
+      cl.razon_social,
+      cl.alias,
+      s.nombre as sucursal_nombre,
+      cp.codigo_cupon,
+      cp.detalle_cupon,
+      cp.numero_autorizacion,
+      cp.fecha_transaccion,
+      cp.comision_flux_pct,
+      cp.conciliacion_bancaria_pct,
+      cp.iva_comision_flux_pct,
+      cp.cbu_cvu,
+      u.email as email
+    FROM movimientos m
+    LEFT JOIN clientes cl ON m.cliente_id = cl.id
+    LEFT JOIN sucursales s ON m.sucursal_id = s.id
+    LEFT JOIN cupones cp ON cp.movimiento_id = m.id
+    LEFT JOIN terminales t ON t.id = cp.terminal_id
+    LEFT JOIN users u ON REPLACE(u.cuit, '-', '') = REPLACE(m.cuit, '-', '')
+    WHERE m.id = ? AND m.tipo_movimiento = 'CUPON'
+    LIMIT 1`,
+    [movimientoId]
+  );
+
+  if (!rows.length) {
+    const err = new Error('Cupón no encontrado');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  const cupon = rows[0];
+  let email = cupon.email;
+  if (!email && cupon.cuit) {
+    const [clienteRows] = await db.query('SELECT email FROM clientes WHERE cuit = ?', [cupon.cuit]);
+    if (clienteRows.length && clienteRows[0].email) {
+      email = clienteRows[0].email;
+    }
+  }
+  if (!email) {
+    const err = new Error('El cliente no tiene email registrado');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const bruto = Number(cupon.montoBruto || 0);
+  const comision = Number(cupon.comision || 0);
+  const conciliacion = Number(cupon.ajuste || 0);
+  const arancel = Number(cupon.arancel || 0);
+  const neto = Number(cupon.neto || 0);
+  let cbuCvu = (cupon.cbu_cvu || '').toString().trim();
+  if (!cbuCvu) {
+    try {
+      const resolved = await resolveCbuCvuForMovimiento({
+        cuit: cupon.cuit,
+      });
+      if (resolved) cbuCvu = String(resolved).trim();
+    } catch (e) {
+      // noop
+    }
+  }
+  cbuCvu = cbuCvu || '-';
+  const ivaPct = Number(cupon.iva_comision_flux_pct || 0);
+  const ivaComision = ivaPct > 0 ? (comision * (ivaPct / 100)) : 0;
+  const totalDescuentos = Math.max(0, comision + ivaComision + conciliacion + arancel);
+
+  const formatCurrency = (n) => {
+    const value = Number(n || 0);
+    return value.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+
+  const formatDate = (d) => {
+    const dt = d ? new Date(d) : null;
+    if (!dt || Number.isNaN(dt.getTime())) return '-';
+    return dt.toLocaleString('es-AR');
+  };
+
+  const clienteNombre = (cupon.razon_social || cupon.alias || 'Cliente').toString();
+  const codigo = (cupon.codigo_cupon || '').toString().trim() || String(cupon.id);
+  const fecha = formatDate(cupon.created_at || cupon.fecha_transaccion);
+  const detalle = (cupon.detalle_cupon || '').toString().trim() || '-';
+  const numeroAut = (cupon.numero_autorizacion || '').toString().trim() || '-';
+  const logoUrl = `${process.env.PUBLIC_BASE_URL || 'https://arwpay.com'}/LogoArgen.png`;
+
+      const html = `
+      <div style="font-family: Arial, Helvetica, sans-serif; background:#ffffff; padding:24px;">
+        <div style="max-width:720px; margin:0 auto; border:1px solid #e5e7eb; border-radius:12px; overflow:hidden;">
+          <div style="padding:18px 20px; background:#ffffff; text-align:center;">
+            <img
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
               src="https://fluxmediosdigitales.com/fluxRosa.jpeg"
               style="width:100%; max-width:600px; height:auto; display:block; margin:0 auto;"
               alt="Imagen"
             />
           </div>
+<<<<<<< HEAD
 
 
           <div style="background:#f472b6; color:#0f172a; padding:10px 16px; font-weight:900; text-align:center;">Liquidación a Comercios</div>
+=======
+                <div style="background:#f472b6; color:#0f172a; padding:10px 16px; font-weight:900; text-align:center;">Liquidación a Comercios</div>
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
           <div style="padding:18px 20px; background:#ffffff;">
             <div style="font-size:14px; color:#111827; font-weight:800;">Hola ${clienteNombre}</div>
@@ -337,8 +569,12 @@ export const enviarCuponEmail = async (req, res) => {
                 </div>
               </div>
             </div>
+<<<<<<< HEAD
 
             <div style="margin-top:10px; border:0px solid #fbcfe8; border-radius:10px; overflow:hidden;">
+=======
+ <div style="margin-top:10px; border:0px solid #fbcfe8; border-radius:10px; overflow:hidden;">
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
               <div style="display:flex; gap:0; padding:1px; background:#f9a8d4;">
                 <div style="flex:1; padding:0 14px 0 0; min-width: 120px;">
                   <div style="font-size:11px; color:#111827; font-weight:900;">Neto bruto</div>
@@ -346,7 +582,11 @@ export const enviarCuponEmail = async (req, res) => {
                 </div>
               </div>
             </div>
+<<<<<<< HEAD
            
+=======
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
             <div style="margin-top:14px; background:#0b2a6a; color:#fff; font-weight:900; text-align:center; padding:10px; border-radius:10px;">Descuentos</div>
 
             <div style="margin-top:10px; border:1px solid #fbcfe8; border-radius:10px; overflow:hidden;">
@@ -413,6 +653,11 @@ export const enviarCuponEmail = async (req, res) => {
       </div>
     `;
 
+<<<<<<< HEAD
+=======
+
+  try {
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     await mailer.sendMail({
       from: `Flux-wallet <${process.env.MAIL_USER}>`,
       to: email,
@@ -420,9 +665,273 @@ export const enviarCuponEmail = async (req, res) => {
       html,
     });
 
+<<<<<<< HEAD
     res.json({ ok: true, msg: 'Cupón enviado al correo.' });
   } catch (e) {
     res.status(500).json({ ok: false, msg: 'Error al enviar el cupón por correo.' });
+=======
+    // Completar el log con el email real.
+    await db.query('UPDATE cupon_email_logs SET email = ? WHERE movimiento_id = ? LIMIT 1', [email, movimientoId]);
+  } catch (e) {
+    try {
+      console.error('[API][enviarCuponEmailInternal][smtp_error]', {
+        movimientoId,
+        email,
+        code: e?.code,
+        responseCode: e?.responseCode,
+        message: e?.message,
+      });
+    } catch (logErr) {
+      // noop
+    }
+    try {
+      await db.query('DELETE FROM cupon_email_logs WHERE movimiento_id = ? LIMIT 1', [movimientoId]);
+    } catch (e2) {
+      // noop
+    }
+    throw e;
+  }
+  return { ok: true, skipped: false };
+};
+
+const generarCodigoCupon = async () => {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (let i = 0; i < 25; i++) {
+    let code = '';
+    for (let j = 0; j < 10; j++) {
+      code += alphabet[Math.floor(Math.random() * alphabet.length)];
+    }
+    const [[{ total }]] = await db.query('SELECT COUNT(*) as total FROM cupones WHERE codigo_cupon = ?', [code]);
+    if (Number(total) === 0) return code;
+  }
+  throw new Error('No se pudo generar un código de cupón único');
+};
+
+const toMySqlDateTime = (value) => {
+  if (!value) return null;
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  const pad = (n) => String(n).padStart(2, '0');
+  const result = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  return result;
+};
+
+// ============= CUPONES =============
+
+export const crearCupon = async (req, res) => {
+  try {
+    const {
+      cuit,
+      sucursal_id,
+      terminal_id,
+      montoBruto = 0,
+      arancel: arancelBody = 0,
+      detalle_cupon,
+      comision_flux_pct,
+      conciliacion_bancaria_pct,
+      iva_comision_flux_pct,
+      cbu_cvu: cbuCvuBody,
+      fecha_transaccion
+    } = req.body;
+
+    try {
+      console.log('[API][crearCupon][request]', {
+        cuit,
+        sucursal_id,
+        terminal_id,
+        montoBruto,
+        arancel: arancelBody,
+        detalle_cupon,
+        comision_flux_pct,
+        conciliacion_bancaria_pct,
+        iva_comision_flux_pct,
+        fecha_transaccion,
+      });
+    } catch (e) {
+      // noop
+    }
+    const usuario = req.user?.email || 'sistema';
+    const ip = getClientIp(req);
+
+    await ensureCuponesExtraColumns();
+    await ensureCuentasBancariasClienteTable();
+
+    if (!cuit || !sucursal_id || !terminal_id) {
+      return res.status(400).json({ ok: false, msg: 'Faltan CUIT, sucursal_id o terminal_id' });
+    }
+
+    // Validar que cliente existe (y traer CBU/CVU)
+    const [clientes] = await db.query('SELECT id, cbu_registro FROM clientes WHERE cuit = ?', [cuit]);
+    if (clientes.length === 0) {
+      return res.status(404).json({ ok: false, msg: 'Cliente no encontrado' });
+    }
+    const cliente_id = clientes[0].id;
+    const fallbackCbu = clientes[0].cbu_registro || null;
+
+    // Validar que sucursal pertenece al cliente
+    const [sucursales] = await db.query('SELECT id FROM sucursales WHERE id = ? AND cliente_id = ?', [sucursal_id, cliente_id]);
+    if (sucursales.length === 0) {
+      return res.status(404).json({ ok: false, msg: 'Sucursal no válida para este cliente' });
+    }
+
+    // Validar que terminal pertenece a la sucursal
+    const [terminales] = await db.query('SELECT id FROM terminales WHERE id = ? AND sucursal_id = ?', [terminal_id, sucursal_id]);
+    if (terminales.length === 0) {
+      return res.status(404).json({ ok: false, msg: 'Terminal no válida para esta sucursal' });
+    }
+
+    let resolvedCbu = null;
+    const [defRows] = await db.query(
+      'SELECT cbu FROM cuentas_bancarias_cliente WHERE cliente_id = ? AND is_default = 1 LIMIT 1',
+      [cliente_id]
+    );
+    resolvedCbu = defRows[0]?.cbu || null;
+    const normalizeCbu = (value) => {
+      const raw = String(value ?? '').trim();
+      if (!raw) return null;
+      const digits = raw.replace(/\D/g, '');
+      // CBU Argentino suele ser 22 dígitos. Si aparece esa longitud, guardamos sólo dígitos.
+      if (digits.length === 22) return digits;
+      // Si no, preservamos el string original (puede ser CVU u otro identificador).
+      return raw;
+    };
+
+    const cbuCvuRequested = normalizeCbu(cbuCvuBody);
+    const cbu_cvu = cbuCvuRequested || resolvedCbu || fallbackCbu || null;
+
+    const bruto = Number(montoBruto) || 0;
+    if (bruto <= 0) {
+      return res.status(400).json({ ok: false, msg: 'Monto bruto requerido y debe ser mayor a 0' });
+    }
+
+    const parsePct = (value, fallback) => {
+      if (value === undefined || value === null || value === '') return fallback;
+      const n = Number(value);
+      return Number.isFinite(n) ? n : fallback;
+    };
+
+    const pctFlux = parsePct(comision_flux_pct, 3);
+    const pctConc = parsePct(conciliacion_bancaria_pct, 3.7);
+    const pctIvaFlux = parsePct(iva_comision_flux_pct, 21);
+
+    // arancel viene como monto calculado desde frontend (otros % del bruto)
+    const arancel = Number(arancelBody) || 0;
+
+    if (pctFlux < 0 || pctConc < 0 || pctIvaFlux < 0 || arancel < 0) {
+      return res.status(400).json({ ok: false, msg: 'Los porcentajes no pueden ser negativos' });
+    }
+
+    // Calcular descuentos
+    // OTROS (arancel) descuenta del bruto, pero las comisiones se calculan sobre el bruto.
+    const comision = bruto * (pctFlux / 100);
+    const ivaComision = pctIvaFlux > 0 ? (comision * (pctIvaFlux / 100)) : 0;
+    const ajuste = bruto * (pctConc / 100);
+    
+    // Neto = bruto - otros - comision - iva - conciliación
+    const neto = bruto - arancel - comision - ivaComision - ajuste;
+
+    const codigo_cupon = await generarCodigoCupon();
+
+    // Crear movimiento
+    const [result] = await db.query(
+      `INSERT INTO movimientos 
+       (cuit, cliente_id, sucursal_id, terminal_id, tipo_movimiento, montoBruto, arancel, ajuste, comision, neto, estado, usuario_creador, ip_creador, created_at) 
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      [cuit, cliente_id, sucursal_id, terminal_id, 'CUPON', bruto, arancel, ajuste, comision, neto, 'PENDIENTE', usuario, ip, toMySqlDateTime(fecha_transaccion)]
+    );
+
+    const movimiento_id = result.insertId;
+
+    try {
+      console.log('[API][crearCupon][created]', {
+        movimiento_id,
+        cuit,
+        bruto,
+        arancel,
+        comision,
+        ivaComision,
+        ajuste,
+        neto,
+        estado: 'PENDIENTE',
+      });
+    } catch (e) {
+      // noop
+    }
+
+    // Crear cupón
+    await db.query(
+      `INSERT INTO cupones 
+       (movimiento_id, cliente_id, sucursal_id, terminal_id, monto_bruto, numero_autorizacion, fecha_transaccion, created_at, codigo_cupon, detalle_cupon, comision_flux_pct, conciliacion_bancaria_pct, iva_comision_flux_pct, cbu_cvu) 
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      [
+        movimiento_id,
+        cliente_id,
+        sucursal_id,
+        terminal_id,
+        bruto,
+        (req.body?.numero_autorizacion || null),
+        toMySqlDateTime(fecha_transaccion),
+        toMySqlDateTime(fecha_transaccion),
+        codigo_cupon,
+        (detalle_cupon || null),
+        pctFlux,
+        pctConc,
+        pctIvaFlux,
+        cbu_cvu || null
+      ]
+    );
+
+    // Registrar auditoría
+    await db.query(
+      'INSERT INTO auditoria_logs (usuario, accion, ip, created_at) VALUES (?,?,?,NOW())',
+      [usuario, `Creado cupón ${movimiento_id} para CUIT ${cuit}`, ip]
+    );
+
+    // Notificar al cliente que tiene un cupón pendiente (creado desde Admin o API)
+    try {
+      await crearNotificacionCupon(cliente_id, cuit, 'PENDIENTE', neto);
+    } catch (nerr) {
+      // Error al crear notificación de cupón PENDIENTE
+    }
+
+    res.json({ ok: true, id: movimiento_id, neto, codigo_cupon, cbu_cvu });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+};
+
+export const enviarCuponEmail = async (req, res) => {
+  try {
+    const { id, force } = req.body;
+    if (!id) return res.status(400).json({ ok: false, msg: 'Falta id' });
+
+    if (force) {
+      try {
+        await ensureCuponEmailLogsTable();
+        await db.query('DELETE FROM cupon_email_logs WHERE movimiento_id = ? LIMIT 1', [Number(id)]);
+      } catch (e) {
+        // noop
+      }
+    }
+    const r = await enviarCuponEmailInternal(Number(id));
+    if (r && r.skipped) {
+      return res.json({ ok: true, msg: 'Cupón ya enviado previamente (omitido).' });
+    }
+    return res.json({ ok: true, msg: 'Cupón enviado al correo.' });
+  } catch (e) {
+    try {
+      console.error('[API][enviarCuponEmail][error]', {
+        id: req?.body?.id,
+        code: e?.code,
+        responseCode: e?.responseCode,
+        message: e?.message,
+      });
+    } catch (logErr) {
+      // noop
+    }
+    const status = e?.statusCode || 500;
+    res.status(status).json({ ok: false, msg: e?.message || 'Error al enviar el cupón por correo.' });
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
   }
 };
 
@@ -455,6 +964,10 @@ export const listarMovimientos = async (req, res) => {
         m.comision,
         m.neto,
         m.estado,
+<<<<<<< HEAD
+=======
+        m.descripcion as detalle_descripcion,
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         m.aprobador,
         m.aprobada_at,
         m.created_at,
@@ -527,12 +1040,20 @@ export const listarMovimientos = async (req, res) => {
     }
 
     if (fechaDesde) {
+<<<<<<< HEAD
       sql += ' AND DATE(m.created_at) >= DATE(?)';
+=======
+      sql += ' AND DATE(COALESCE(m.aprobada_at, m.created_at)) >= DATE(?)';
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       params.push(fechaDesde);
     }
 
     if (fechaHasta) {
+<<<<<<< HEAD
       sql += ' AND DATE(m.created_at) <= DATE(?)';
+=======
+      sql += ' AND DATE(COALESCE(m.aprobada_at, m.created_at)) <= DATE(?)';
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       params.push(fechaHasta);
     }
 
@@ -567,12 +1088,20 @@ export const listarMovimientos = async (req, res) => {
     }
 
     if (fechaDesde) {
+<<<<<<< HEAD
       countSql += ' AND DATE(m.created_at) >= DATE(?)';
+=======
+      countSql += ' AND DATE(COALESCE(m.aprobada_at, m.created_at)) >= DATE(?)';
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       countParams.push(fechaDesde);
     }
 
     if (fechaHasta) {
+<<<<<<< HEAD
       countSql += ' AND DATE(m.created_at) <= DATE(?)';
+=======
+      countSql += ' AND DATE(COALESCE(m.aprobada_at, m.created_at)) <= DATE(?)';
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
       countParams.push(fechaHasta);
     }
 
@@ -782,6 +1311,15 @@ export const aprobarTodosLosCupones = async (req, res) => {
     const aprobador = req.user?.email || 'admin';
     const ip = getClientIp(req);
 
+<<<<<<< HEAD
+=======
+    try {
+      console.log('[API][aprobarTodosLosCupones][start]', { aprobador, ip });
+    } catch (e) {
+      // noop
+    }
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     // Obtener todos los cupones pendientes
     const [cuponesPendientes] = await db.query(
       'SELECT * FROM movimientos WHERE tipo_movimiento = ? AND estado = ?',
@@ -794,10 +1332,28 @@ export const aprobarTodosLosCupones = async (req, res) => {
 
     let aprobados = 0;
     let errores = [];
+<<<<<<< HEAD
+=======
+    const approvedIds = [];
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
     // Procesar cada cupón
     for (const cupon of cuponesPendientes) {
       try {
+<<<<<<< HEAD
+=======
+        try {
+          console.log('[API][aprobarTodosLosCupones][item]', {
+            id: cupon.id,
+            cuit: cupon.cuit,
+            neto: cupon.neto,
+            estado: cupon.estado,
+          });
+        } catch (e) {
+          // noop
+        }
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         // Actualizar movimiento
         await db.query(
           'UPDATE movimientos SET estado = ?, aprobador = ?, aprobada_at = NOW() WHERE id = ?',
@@ -810,6 +1366,20 @@ export const aprobarTodosLosCupones = async (req, res) => {
           [cupon.cuit, cupon.id, cupon.neto, 'ACREDITACION']
         );
 
+<<<<<<< HEAD
+=======
+        try {
+          console.log('[API][aprobarTodosLosCupones][wallet_insert]', {
+            movimiento_id: cupon.id,
+            cuit: cupon.cuit,
+            monto: cupon.neto,
+            tipo: 'ACREDITACION',
+          });
+        } catch (e) {
+          // noop
+        }
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         // Notificar al cliente que el cupón fue aprobado
         try {
           await crearNotificacionCupon(cupon.cliente_id, cupon.cuit, 'APROBADO', cupon.neto);
@@ -817,6 +1387,11 @@ export const aprobarTodosLosCupones = async (req, res) => {
           // Error al crear notificación de cupón APROBADO
         }
 
+<<<<<<< HEAD
+=======
+        approvedIds.push(cupon.id);
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
         // Si es retiro automático, generar pago automático
         const [clientes] = await db.query('SELECT config_retiro_automatico, cbu FROM clientes WHERE cuit = ?', [cupon.cuit]);
         if (clientes.length > 0 && clientes[0].config_retiro_automatico === 1) {
@@ -835,6 +1410,16 @@ export const aprobarTodosLosCupones = async (req, res) => {
       }
     }
 
+<<<<<<< HEAD
+=======
+    // Enviar emails en background para no demorar el response
+    try {
+      for (const id of approvedIds) enqueueCuponEmail(id);
+    } catch (e) {
+      // noop
+    }
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     // Registrar auditoría
     await db.query(
       'INSERT INTO auditoria_logs (accion, detalles, usuario, ip_origen, created_at) VALUES (?,?,?,?,NOW())',
@@ -860,6 +1445,15 @@ export const aprobarMovimiento = async (req, res) => {
     const aprobador = req.user?.email || 'admin';
     const ip = getClientIp(req);
 
+<<<<<<< HEAD
+=======
+    try {
+      console.log('[API][aprobarMovimiento][request]', { id, aprobador, ip });
+    } catch (e) {
+      // noop
+    }
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     if (!id) return res.status(400).json({ ok: false, msg: 'Falta id' });
 
     // Obtener movimiento
@@ -870,6 +1464,22 @@ export const aprobarMovimiento = async (req, res) => {
 
     const mov = movimientos[0];
 
+<<<<<<< HEAD
+=======
+    try {
+      console.log('[API][aprobarMovimiento][mov]', {
+        id: mov.id,
+        cuit: mov.cuit,
+        tipo_movimiento: mov.tipo_movimiento,
+        estado: mov.estado,
+        neto: mov.neto,
+        montoBruto: mov.montoBruto,
+      });
+    } catch (e) {
+      // noop
+    }
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     // Validar estado
     if (mov.estado !== 'PENDIENTE') {
       return res.status(400).json({ ok: false, msg: `No se puede aprobar movimiento con estado ${mov.estado}` });
@@ -887,6 +1497,20 @@ export const aprobarMovimiento = async (req, res) => {
       [mov.cuit, mov.id, mov.neto, mov.tipo_movimiento === 'AJUSTE_NEGATIVO' ? 'EGRESO' : 'ACREDITACION']
     );
 
+<<<<<<< HEAD
+=======
+    try {
+      console.log('[API][aprobarMovimiento][wallet_insert]', {
+        movimiento_id: mov.id,
+        cuit: mov.cuit,
+        monto: mov.neto,
+        tipo: mov.tipo_movimiento === 'AJUSTE_NEGATIVO' ? 'EGRESO' : 'ACREDITACION',
+      });
+    } catch (e) {
+      // noop
+    }
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     // Si es retiro automático, generar pago automático
     const [clientes] = await db.query('SELECT config_retiro_automatico, cbu FROM clientes WHERE cuit = ?', [mov.cuit]);
     if (clientes.length > 0 && clientes[0].config_retiro_automatico === 1 && mov.tipo_movimiento === 'CUPON') {
@@ -916,6 +1540,12 @@ export const aprobarMovimiento = async (req, res) => {
     // Crear notificación según tipo de movimiento
     if (mov.tipo_movimiento === 'CUPON') {
       await crearNotificacionCupon(mov.cliente_id, mov.cuit, 'APROBADO', mov.neto);
+<<<<<<< HEAD
+=======
+
+      // Enviar email en background para no demorar la aprobación
+      enqueueCuponEmail(mov.id);
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     } else if (mov.tipo_movimiento === 'AJUSTE_NEGATIVO') {
       await crearNotificacionAjuste(mov.cliente_id, mov.cuit, 'APROBADO', mov.montoBruto);
     } else if (mov.tipo_movimiento === 'PAGO_RETIRO') {

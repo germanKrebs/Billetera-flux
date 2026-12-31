@@ -29,7 +29,11 @@ export const verificarToken = async (req, res, next) => {
 export const esAdmin = (req, res, next) => {
   verificarToken(req, res, () => {
     const normalizeCuit = (value) => String(value ?? '').replace(/[^0-9]/g, '');
+<<<<<<< HEAD
     const adminCuit = normalizeCuit(process.env.ADMIN_CUIT);
+=======
+    const adminCuit = normalizeCuit(process.env.ADMIN_CUIT || process.env.VITE_ADMIN_CUIT);
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     const userCuit = normalizeCuit(req.user?.cuit);
     if (req.user && adminCuit && userCuit === adminCuit) {
       next();

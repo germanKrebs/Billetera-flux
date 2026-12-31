@@ -96,6 +96,10 @@ const ensureUnverifiedUsersColumns = async () => {
   await addColumnIfMissing('unverified_users', 'aprobado_at', 'DATETIME NULL');
   await addColumnIfMissing('unverified_users', 'rechazado_at', 'DATETIME NULL');
   await addColumnIfMissing('unverified_users', 'rechazo_motivo', 'VARCHAR(255) NULL');
+<<<<<<< HEAD
+=======
+  await addColumnIfMissing('unverified_users', 'modo_acreditacion', "VARCHAR(24) DEFAULT 'INTERNAL_WALLET'");
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 };
 
 // Enviar código de verificación a cualquier email
@@ -207,7 +211,14 @@ export const resetPassword = async (req, res) => {
 export const register = async (req, res) => {
   try {
     await ensureUnverifiedUsersColumns();
+<<<<<<< HEAD
     const { nombre, apellido, cuit, email, cbu, password } = req.body;
+=======
+    const { nombre, apellido, cuit, email, cbu, password, modoAcreditacion } = req.body;
+
+    const normalizedWalletMode = String(modoAcreditacion || '').toUpperCase();
+    const walletMode = normalizedWalletMode === 'DIRECT_BANK' ? 'DIRECT_BANK' : 'INTERNAL_WALLET';
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
 
     if (!nombre || !apellido || !cuit || !email || !cbu || !password) {
       return res.status(400).json({ ok: false, msg: 'Faltan datos' });
@@ -222,6 +233,13 @@ export const register = async (req, res) => {
       return res.status(400).json({ ok: false, msg: 'Contraseña no cumple requisitos' });
     }
 
+<<<<<<< HEAD
+=======
+    const normalizeCuit = (value) => String(value ?? '').replace(/[^0-9]/g, '');
+    const adminCuit = normalizeCuit(process.env.ADMIN_CUIT || process.env.VITE_ADMIN_CUIT);
+    const requestedCuit = normalizeCuit(cuit);
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     // Verifica si el usuario ya existe en users, clientes o en pendientes
     const [userExists] = await db.query(
       'SELECT id FROM users WHERE email = ? OR cuit = ?',
@@ -242,6 +260,31 @@ export const register = async (req, res) => {
       return res.status(409).json({ ok: false, msg: 'Usuario ya existe o pendiente de verificación' });
     }
 
+<<<<<<< HEAD
+=======
+    // Registro directo para administrador: sin verificación por código ni términos
+    if (adminCuit && requestedCuit === adminCuit) {
+      const hashed = await bcrypt.hash(password, 10);
+
+      const [cbuCol] = await db.query("SHOW COLUMNS FROM users LIKE 'cbu'");
+      const hasCbu = Array.isArray(cbuCol) ? cbuCol.length > 0 : !!cbuCol.length;
+
+      if (hasCbu) {
+        await db.query(
+          'INSERT INTO users (nombre, apellido, cuit, email, password, cbu, verificado, es_admin, created_at) VALUES (?,?,?,?,?,?,1,1,NOW())',
+          [nombre, apellido, cuit, email, hashed, cbu]
+        );
+      } else {
+        await db.query(
+          'INSERT INTO users (nombre, apellido, cuit, email, password, verificado, es_admin, created_at) VALUES (?,?,?,?,?,1,1,NOW())',
+          [nombre, apellido, cuit, email, hashed]
+        );
+      }
+
+      return res.json({ ok: true, msg: 'Administrador registrado correctamente. Ya podés iniciar sesión en el panel.' });
+    }
+
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     const hashed = await bcrypt.hash(password, 10);
     const token = Math.floor(1000 + Math.random() * 9000).toString();
     const now = new Date();
@@ -250,9 +293,15 @@ export const register = async (req, res) => {
     // Guardar en tabla temporal unverified_users en lugar de users/clientes
     await db.query(
       `INSERT INTO unverified_users
+<<<<<<< HEAD
         (nombre, apellido, cuit, email, password, cbu, token, token_created_at, expires_at, estado)
        VALUES (?,?,?,?,?,?,?,?,?,?)`,
       [nombre, apellido, cuit, email, hashed, cbu, token, now, expiresAt, 'PENDIENTE_VERIFICACION']
+=======
+        (nombre, apellido, cuit, email, password, cbu, modo_acreditacion, token, token_created_at, expires_at, estado)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      [nombre, apellido, cuit, email, hashed, cbu, walletMode, token, now, expiresAt, 'PENDIENTE_VERIFICACION']
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     );
 
     try {
@@ -405,7 +454,11 @@ export const login = async (req, res) => {
     );
 
     const normalizeCuit = (value) => String(value ?? '').replace(/[^0-9]/g, '');
+<<<<<<< HEAD
     const adminCuit = normalizeCuit(process.env.ADMIN_CUIT);
+=======
+    const adminCuit = normalizeCuit(process.env.ADMIN_CUIT || process.env.VITE_ADMIN_CUIT);
+>>>>>>> 6eb2a603b2836aebcbf9f4eae16c54eec09e9f5b
     const userCuit = normalizeCuit(user.cuit);
 
     if (adminCuit && userCuit === adminCuit) {
