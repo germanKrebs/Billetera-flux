@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { FaArrowLeft, FaMoneyBillWave, FaCheckCircle, FaExclamationTriangle } from 'react-icons/fa';
 import { FaArrowLeft, FaMoneyBillWave, FaCheckCircle, FaExclamationTriangle, FaUser, FaCreditCard, FaShieldAlt } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import api from '../api/axiosClient';
@@ -7,8 +6,6 @@ import '../styles/SolicitarRetiro.css';
 
 export default function SolicitarRetiro() {
   const navigate = useNavigate();
-  const [monto, setMonto] = useState('');
-  const [cbu, setCbu] = useState('');
   const [paso, setPaso] = useState(1); // 1: Saldo, 2: Datos destino, 3: Token 1, 4: Resumen, 5: Token 2, 6: Estado final
   const [monto, setMonto] = useState('');
   const [cbu, setCbu] = useState('');
@@ -17,7 +14,6 @@ export default function SolicitarRetiro() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [userCuit, setUserCuit] = useState(null);
   const [retiroId, setRetiroId] = useState(null);
   const [token1, setToken1] = useState('');
   const [token2, setToken2] = useState('');
@@ -30,7 +26,6 @@ export default function SolicitarRetiro() {
   const cargarDatos = async () => {
     try {
       setLoading(true);
-      // Obtener CUIT y saldo del usuario autenticado
       // Obtener datos del usuario autenticado
       const userStr = localStorage.getItem('user');
       if (!userStr) {
@@ -39,7 +34,6 @@ export default function SolicitarRetiro() {
       }
 
       const user = JSON.parse(userStr);
-      setUserCuit(user.cuit);
       setCuit(user.cuit);
 
       // Obtener saldo actual
@@ -56,31 +50,6 @@ export default function SolicitarRetiro() {
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    setSuccess('');
-
-    // Validaciones
-    if (!monto || isNaN(monto) || parseFloat(monto) <= 0) {
-      setError('Ingrese un monto válido');
-      return;
-    }
-
-    if (parseFloat(monto) > saldoDisponible) {
-      setError(`Saldo insuficiente. Disponible: $${saldoDisponible.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`);
-      return;
-    }
-
-    if (!cbu || cbu.length < 5) {
-      setError('CBU no válido');
-      return;
-    }
-
-    try {
-      setLoading(true);
-      const response = await api.post('/retiros/solicitar', {
-        cuit: userCuit,
   const validarPaso1 = () => {
     if (!monto || isNaN(monto) || parseFloat(monto) <= 0) {
       setError('Ingrese un monto válido');
@@ -117,17 +86,6 @@ export default function SolicitarRetiro() {
       });
 
       if (response.data.ok) {
-        setSuccess(`✅ Solicitud de retiro por $${parseFloat(monto).toLocaleString('es-AR', { minimumFractionDigits: 2 })} enviada correctamente. En espera de aprobación.`);
-        setMonto('');
-        
-        // Recargar saldo después de 2 segundos
-        setTimeout(() => {
-          cargarDatos();
-        }, 2000);
-      }
-    } catch (err) {
-      setError(err.response?.data?.msg || 'Error al procesar la solicitud');
-      console.error('Error:', err);
         setRetiroId(response.data.id);
         setPaso(3); // Ir a paso 3: Token 1
         setSuccess('Te enviamos un código a tu correo para autorizar el retiro.');
@@ -444,13 +402,6 @@ export default function SolicitarRetiro() {
           <FaArrowLeft /> Volver al Wallet
         </button>
         <h1>Solicitar Retiro</h1>
-      </div>
-
-      <div className="resumen-saldo">
-        <div className="tarjeta-saldo">
-          <div className="etiqueta">Saldo Disponible</div>
-          <div className="monto">{formatearMoneda(saldoDisponible)}</div>
-          <div className="nota">* El retiro será procesado una vez aprobado por administrador</div>
         <div className="progreso-indicador">
           <div className={`paso-indicador ${paso >= 1 ? 'activo' : ''}`}>1</div>
           <div className={`paso-indicador ${paso >= 2 ? 'activo' : ''}`}>2</div>
@@ -473,56 +424,6 @@ export default function SolicitarRetiro() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="formulario-retiro">
-        <div className="campo-formulario">
-          <label htmlFor="monto">Monto a retirar</label>
-          <div className="input-con-prefijo">
-            <span className="prefijo">$</span>
-            <input
-              type="number"
-              id="monto"
-              value={monto}
-              onChange={(e) => setMonto(e.target.value)}
-              placeholder="0,00"
-              step="0.01"
-              min="0"
-              disabled={loading}
-            />
-          </div>
-          <div className="monto-minimo">Disponible: {formatearMoneda(saldoDisponible)}</div>
-        </div>
-
-        <div className="campo-formulario">
-          <label htmlFor="cbu">CBU para transferencia</label>
-          <input
-            type="text"
-            id="cbu"
-            value={cbu}
-            onChange={(e) => setCbu(e.target.value)}
-            placeholder="Ej: 0140001904023139001903"
-            maxLength="22"
-            disabled={loading}
-          />
-          <div className="nota-campo">Debe tener 22 dígitos numéricos</div>
-        </div>
-
-        <div className="resumen-retiro">
-          <div className="fila-resumen">
-            <span>Monto solicitado:</span>
-            <span>{monto ? formatearMoneda(parseFloat(monto)) : '$0,00'}</span>
-          </div>
-        </div>
-
-        <div className="acciones-formulario">
-          <button 
-            type="submit" 
-            className="btn-solicitar"
-            disabled={loading}
-          >
-            {loading ? 'Procesando...' : 'Enviar Solicitud de Retiro'}
-          </button>
-        </div>
-      </form>
       {loading && paso !== 6 && (
         <div className="cargando">
           <div className="spinner"></div>

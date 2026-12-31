@@ -1,6 +1,3 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { FiRefreshCw, FiCheck, FiEye, FiLogOut, FiPlus, FiSearch, FiUsers, FiDollarSign, FiClock, FiCheckCircle, FiXCircle, FiMinus, FiTrash, FiSettings, FiCopy, FiMail, FiX, FiTarget } from 'react-icons/fi';
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiRefreshCw, FiCheck, FiEye, FiLogOut, FiPlus, FiSearch, FiUsers, FiDollarSign, FiClock, FiCheckCircle, FiXCircle, FiMinus, FiTrash, FiSettings, FiCopy, FiMail, FiX, FiTarget, FiDownload } from 'react-icons/fi';
@@ -74,7 +71,6 @@ export default function Admin() {
     cuit: '',
     razon_social: '',
     cbu_registro: '',
-    alias: '',
     banco: '',
     alias: '',
     edad: '',
@@ -344,17 +340,6 @@ export default function Admin() {
 
       const res = await api.get(`/transacciones?${params.toString()}`);
       const rows = res?.data?.data || [];
-      console.log('[Estadísticas] Raw rows:', rows.length, rows.slice(0, 3));
-      console.log('[Estadísticas] All rows with CUPON:', rows.filter(r => String(r.tipo_movimiento || '').toUpperCase() === 'CUPON'));
-      const total = (Array.isArray(rows) ? rows : [])
-        .filter((mov) => ['APROBADO', 'PAGADO', 'PENDIENTE'].includes(String(mov?.estado || '').toUpperCase()))
-        .reduce((acc, mov) => acc + (Number(mov?.neto ?? mov?.monto ?? 0) || 0), 0);
-      setLiquidacionDiariaTotal(total);
-      const grouped = (Array.isArray(rows) ? rows : [])
-        .filter((mov) => ['APROBADO', 'PAGADO', 'PENDIENTE'].includes(String(mov?.estado || '').toUpperCase()))
-        .reduce((acc, mov) => {
-          const nombre = mov?.nombre_cliente || mov?.razon_social || mov?.cuit || 'Cliente';
-          acc[nombre] = (acc[nombre] || 0) + (Number(mov?.neto ?? mov?.monto ?? 0) || 0);
             const computedTotal = (Array.isArray(rows) ? rows : [])
         .filter((mov) => ['APROBADO', 'PAGADO'].includes(String(mov?.estado || '').toUpperCase()))
         .reduce((acc, mov) => {
@@ -388,8 +373,6 @@ export default function Admin() {
       const series = Object.entries(grouped)
         .map(([label, value]) => ({ label, value }))
         .sort((a, b) => b.value - a.value);
-      console.log('[Estadísticas] Series:', series);
-      setLiquidacionClientesSeries(series);
             setLiquidacionClientesSeries(series);
       localStorage.setItem('admin_liquidacion_fecha', hoyISO);
       localStorage.setItem('admin_liquidacion_total', String(total));
@@ -403,16 +386,6 @@ export default function Admin() {
       // Retry logic for 429 errors
       if (error.response?.status === 429 && retryCount < 3) {
         const delay = Math.pow(2, retryCount) * 1000; // 1s, 2s, 4s
-        alert('Has realizado demasiadas solicitudes para las estadísticas. Reintentando en unos segundos...');
-        console.log(`[Estadísticas] Reintentando en ${delay}ms (intento ${retryCount + 1}/3)`);
-        setTimeout(() => fetchLiquidacionDiariaTotal(retryCount + 1), delay);
-        return;
-      }
-      if (error.response?.status === 429) {
-        setLiquidacionDiariaError('Has realizado demasiadas solicitudes. Por favor, vuelve a intentarlo en unos minutos.');
-      } else {
-        setLiquidacionDiariaError('No se pudo cargar la liquidación diaria total.');
-      }
                 setTimeout(() => fetchLiquidacionDiariaTotal(retryCount + 1), delay);
         return;
       }
@@ -602,8 +575,6 @@ export default function Admin() {
             comision_flux_pct: pctFlux,
             conciliacion_bancaria_pct: pctConc,
             iva_comision_flux_pct: pctIvaFlux,
-            fecha_transaccion: formatDateTimeForAPI(cuponForm.fecha_transaccion),
-          });
             cbu_cvu: String(cuponForm.cbu_cvu || '').trim() || null,
             fecha_transaccion: formatDateTimeForAPI(cuponForm.fecha_transaccion),
           });
@@ -645,7 +616,6 @@ export default function Admin() {
       setErrorCupon('');
       setSuccessCupon('');
       setSendingCuponEmailId(cupon.id);
-      const res = await api.post('/transacciones/cupon/enviar-email', { id: cupon.id });
       const res = await api.post('/transacciones/cupon/enviar-email', { id: cupon.id, force: true });
       if (res?.data?.ok) {
         setSuccessCupon(res?.data?.msg || 'Cupón enviado al correo.');
@@ -736,8 +706,6 @@ export default function Admin() {
     }
   };
 
-function SucursalesAdmin({ clienteId }) {
-  const [sucursales, setSucursales] = useState([]);
   const getRetiroEstadoLabel = (estado) => {
     const st = String(estado || '').trim().toUpperCase();
     if (st === 'APPROVED') return 'APROBADO';
@@ -809,7 +777,6 @@ function SucursalesAdmin({ clienteId }) {
     }
   };
 
-  const handleDeleteSucursal = async (id) => {
   const deleteSucursal = async (id) => {
     if (!window.confirm('¿Eliminar sucursal?')) return;
     setError('');
@@ -841,17 +808,6 @@ function SucursalesAdmin({ clienteId }) {
     }
   }, [minimizado, nombre, direccion, sucursales, error, success, loading]);
   return (
-    <div className="sucursales-admin-form" style={{ background: '#fff', borderRadius: 8, boxShadow: '0 2px 8px #0001', padding: 24, marginBottom: 32 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-        <h3 style={{ margin: 0, color: '#2a2a2a' }}>Gestión de sucursales</h3>
-        <button
-          type="button"
-          aria-label={minimizado ? 'Expandir' : 'Minimizar'}
-          onClick={() => setMinimizado(m => !m)}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, fontSize: 18, transition: 'transform 0.3s', transform: minimizado ? 'rotate(-90deg)' : 'rotate(0deg)' }}
-        >
-          <span style={{ display: 'inline-block', transition: 'transform 0.3s' }}>▼</span>
-        </button>
     <div className="sucursales-admin-form" style={{ background: '#fff', borderRadius: 8, border: '1px solid #000', boxShadow: '0 2px 8px #0001', padding: 24, marginBottom: 32 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <h3 style={{ margin: 0, color: '#2a2a2a' }}>Gestión de sucursales</h3>
@@ -920,7 +876,6 @@ function SucursalesAdmin({ clienteId }) {
         </form>
         {error && <div className="error-message">{error}</div>}
         {success && <div className="success-message">{success}</div>}
-        <div style={{ borderTop: '1px solid #eee', margin: '24px 0 16px 0' }} />
         <div style={{ borderTop: '1px solid #000', margin: '24px 0 16px 0' }} />
         <h4 style={{ margin: 0, color: '#444' }}>Listado de sucursales</h4>
         {loading ? <div>Cargando...</div> : (
@@ -933,21 +888,16 @@ function SucursalesAdmin({ clienteId }) {
               </tr>
             </thead>
             <tbody>
-              {sucursales.length > 0 ? sucursales.map(suc => (
               {sucursales.map((suc) => (
                 <tr key={suc.id}>
                   <td>{suc.nombre}</td>
                   <td>{suc.direccion}</td>
                   <td>
-                    <button className="btn-icon danger" title="Eliminar" onClick={() => handleDeleteSucursal(suc.id)}>
                     <button className="btn-icon danger" title="Eliminar" onClick={() => deleteSucursal(suc.id)}>
                       <FiTrash />
                     </button>
                   </td>
                 </tr>
-              )) : (
-                <tr><td colSpan="4">No hay sucursales registradas</td></tr>
-              )}
               ))}
             </tbody>
           </table>
@@ -1444,8 +1394,6 @@ function SucursalesAdmin({ clienteId }) {
       cuit: cliente.cuit || '',
       razon_social: cliente.razon_social || cliente.nombre || '',
       cbu_registro: cliente.cbu_registro || '',
-      alias: cliente.alias || '',
-      config_retiro_automatico: Boolean(cliente.config_retiro_automatico),
       banco: cliente.banco || '',
       alias: cliente.alias || '',
       edad: cliente.edad ?? '',
@@ -1477,7 +1425,6 @@ function SucursalesAdmin({ clienteId }) {
         cuit: editClienteForm.cuit,
         razon_social: editClienteForm.razon_social,
         cbu_registro: editClienteForm.cbu_registro,
-        alias: editClienteForm.alias,
         banco: editClienteForm.banco,
         alias: editClienteForm.alias,
         edad: editClienteForm.edad === '' ? null : Number(editClienteForm.edad),
@@ -1488,8 +1435,6 @@ function SucursalesAdmin({ clienteId }) {
       });
       setEditClienteSuccess('Cliente actualizado correctamente');
       await fetchClientes();
-    } catch (error) {
-      setEditClienteError(error.response?.data?.msg || 'Error al actualizar cliente');
 
       setClienteSeleccionado((prev) => {
         if (!prev) return prev;
@@ -1567,7 +1512,6 @@ function SucursalesAdmin({ clienteId }) {
     try {
       setCargandoRetiros(true);
       const { data } = await api.get('/retiros/pendientes');
-      setRetirosPendientes(data.data || []);
       const rows = data.data || [];
       const allowed = new Set(['VALIDATION', 'PROCESSING', 'PENDIENTE_TOKEN', 'PENDIENTE_TOKEN2']);
       const filtered = (Array.isArray(rows) ? rows : []).filter((r) => {
@@ -1675,7 +1619,6 @@ function SucursalesAdmin({ clienteId }) {
     try {
       const { data } = await api.get('/retiros/historico');
       const rows = data.data || [];
-      const allowed = new Set(['PAGADO', 'RECHAZADO', 'APROBADO']);
       const allowed = new Set(['APPROVED', 'REJECTED']);
       const filtered = (Array.isArray(rows) ? rows : []).filter((r) => {
         const estado = String(r?.estado || '').toUpperCase();
@@ -1861,11 +1804,6 @@ function SucursalesAdmin({ clienteId }) {
         setTotalLiquidadoCliente(0);
         return;
       }
-      const res = await api.get(`/transacciones?tipo_movimiento=CUPON&cuit=${encodeURIComponent(cuit)}`);
-      const data = res?.data?.data || [];
-      const suma = (Array.isArray(data) ? data : [])
-        .filter(m => ['APROBADO', 'PAGADO'].includes(String(m.estado || '').toUpperCase()))
-        .reduce((s, m) => s + (Number(m.neto) || 0), 0);
       const hoyISO = getArgentinaISODate();
       const params = new URLSearchParams();
       params.append('cuit', cuit);
@@ -2083,7 +2021,6 @@ function SucursalesAdmin({ clienteId }) {
 
     try {
       setCargandoCupones(true);
-      const response = await api.post('/transacciones/crear-cupon', {
             const response = await api.post('/transacciones/crear-cupon', {
         cuit: cuponForm.cuit,
         sucursal_id: cuponForm.sucursal_id,
@@ -2094,9 +2031,6 @@ function SucursalesAdmin({ clienteId }) {
         comision_flux_pct: pctFlux,
         conciliacion_bancaria_pct: pctConc,
         iva_comision_flux_pct: pctIvaFlux,
-        fecha_transaccion: formatDateTimeForAPI(cuponForm.fecha_transaccion)
-      });
-
         cbu_cvu: String(cuponForm.cbu_cvu || '').trim() || null,
         fecha_transaccion: formatDateTimeForAPI(cuponForm.fecha_transaccion)
       });
@@ -2152,12 +2086,6 @@ function SucursalesAdmin({ clienteId }) {
         fetchCuponesPendientes();
         fetchCuponesHistorico();
         fetchMovimientos();
-        // Enviar cupón por email después de aprobarlo
-        try {
-          await api.post('/transacciones/cupon/enviar-email', { id: idMovimiento });
-        } catch (emailError) {
-          console.error('Error al enviar cupón por email tras aprobar:', emailError);
-        }
       }
     } catch (error) {
       setErrorCupon('Error al aprobar cupón: ' + (error.response?.data?.msg || error.message));
@@ -2175,7 +2103,6 @@ function SucursalesAdmin({ clienteId }) {
       setCargandoCupones(true);
       const response = await api.post('/transacciones/aprobar-todos-cupones');
       if (response.data.ok) {
-        setSuccessCupon(response.data.msg || 'Todos los cupones fueron aprobados exitosamente');
         setSuccessCupon(response.data.msg || 'Cupones aprobados exitosamente');
         fetchCuponesPendientes();
         fetchCuponesHistorico();
@@ -2493,24 +2420,6 @@ function SucursalesAdmin({ clienteId }) {
 
   // Cargar clientes al montar el componente
   useEffect(() => {
-    if (activeTab === 1 || activeTab === 2 || activeTab === 4 || activeTab === 7 || activeTab === 8 || activeTab === 9) { 
-      fetchClientes();
-    }
-    if (activeTab === 2) { // Cargar ajustes solo en pestaña Ajustes (2)
-      fetchAjustesNegativos('');
-    }
-    if (activeTab === 4) { // Cargar cupones en pestaña Cupones (4)
-      fetchCuponesPendientes();
-      fetchCuponesHistorico();
-    }
-    if (activeTab === 5) {
-      fetchRegistrosPendientes();
-    }
-    if (activeTab === 6) {
-      fetchSolicitudesRetiro();
-      fetchCuponesEliminadosAdmin();
-    }
-    if (activeTab === 10) {
     // tabs that need the list of clients
     // 1 = Clientes, 3 = Ajustes, 5 = Ingresos, 6 = Cupones,
     // 8 = Notificaciones, 9 = Calculadora, 10 = Administrar clientes
@@ -2622,21 +2531,6 @@ function SucursalesAdmin({ clienteId }) {
       </div>
 
       <Tabs selectedIndex={activeTab} onSelect={(index) => setActiveTab(index)}>
-        <TabList>
-          <Tab><FiDollarSign /> Movimientos</Tab>
-          <Tab><FiUsers /> Clientes</Tab>
-          <Tab><FiXCircle /> Ajustes</Tab>
-          <Tab><FiCheckCircle /> Retiros</Tab>
-          <Tab><FiPlus /> Cupones</Tab>
-          <Tab><FiCheck /> Validaciones</Tab>
-          <Tab><FiCheck /> Notificaciones del Cliente</Tab>
-          <Tab><FiSettings /> Calculadora</Tab>
-          <Tab><FiUsers /> Administrar clientes</Tab>
-          <Tab><FiPlus /> Agregar Clientes</Tab>
-          <Tab><FiTarget />Estadisticas</Tab>
-        </TabList>
-
-        <TabPanel><br></br>
         {sidebarOpen && (
           <button
             type="button"
@@ -2865,9 +2759,6 @@ function SucursalesAdmin({ clienteId }) {
                           <FiUsers />
                           <span>CUIT: <code>{cliente.cuit}</code></span>
                         </div>
-                      </div>
-                      
-                      <div className="cliente-acciones">
                         <div className='cliente-info-item'>
                           <FiUsers />
                           <span>
@@ -2900,9 +2791,6 @@ function SucursalesAdmin({ clienteId }) {
                             e.stopPropagation();
                             handleSeleccionarCliente(cliente);
                             fetchMovimientosCliente(cliente.cuit);
-                          }}
-                        >
-                          <FiEye size={14} /> Administrar Sucuarsales o terminales
                             setActiveTab(TAB_SUCURSALES);
                             setSidebarOpen(false);
                           }}
@@ -3114,15 +3002,6 @@ function SucursalesAdmin({ clienteId }) {
               </button>
             </div>
           )}
-
-          <div style={{ marginTop: '2rem' }}>
-            <h3>Gestión de sucursales</h3>
-            <SucursalesAdmin clienteId={clienteSeleccionado.id} />
-          </div>
-
-          <div style={{ marginTop: '2rem' }}>
-            <TerminalesAdmin clienteId={clienteSeleccionado.id} />
-          </div>
         </div>
       </div>
     )}
@@ -3262,33 +3141,6 @@ function SucursalesAdmin({ clienteId }) {
                 name="descripcion"
                 value={ajusteForm.descripcion}
                 onChange={handleAjusteChange}
-                placeholder="Agregue detalles adicionales sobre el ajuste"
-                rows="3"
-              />
-            </div>
-          </div>
-
-          <button type="submit" className="btn btn-primary" disabled={cargandoAjustes || (!!ajusteClienteId && !!ajusteForm.cuit && !ajusteIdCuitMatch)}>
-            {cargandoAjustes ? 'Creando...' : 'Crear Ajuste Negativo'}
-          </button>
-          <button 
-            type="button"
-            onClick={() => {
-              setShowFormAjuste(false);
-              setAjusteClienteId('');
-              setAjusteForm(prev => ({
-                ...prev,
-                cuit: ''
-              }));
-            }}
-            className="btn btn-secondary"
-          >
-            Cancelar
-          </button>
-        </form>
-      </div>
-    )}
-  </div>
                 placeholder="Detalle (opcional)"
               />
             </div>
@@ -3492,7 +3344,6 @@ function SucursalesAdmin({ clienteId }) {
                   <td><code>{retiro.cbu?.slice(-4) || 'N/A'}</code></td>
                   <td>{new Date(retiro.solicitado_at).toLocaleDateString('es-AR')}</td>
                   <td>
-                    <span className="badge badge-pendiente">{retiro.estado}</span>
                     <span className="badge badge-pendiente">{getRetiroEstadoLabel(retiro.estado)}</span>
                   </td>
                   <td>
@@ -3571,7 +3422,6 @@ function SucursalesAdmin({ clienteId }) {
                   <td><code>{retiro.cbu?.slice(-4) || 'N/A'}</code></td>
                   <td>
                     <span className={`badge badge-${(retiro.estado || 'desconocido').toLowerCase()}`}>
-                      {retiro.estado || 'Desconocido'}
                       {getRetiroEstadoLabel(retiro.estado)}
                     </span>
                   </td>
@@ -3811,14 +3661,12 @@ function SucursalesAdmin({ clienteId }) {
           style={{ width: 'min(640px, calc(100vw - 32px))', maxHeight: '80vh', overflowY: 'auto' }}
         >
           <h3 style={{ marginTop: 0 }}>Cupones masivos</h3>
-          <div style={{ color: '#64748b', fontWeight: 700, marginBottom: 10 }}>
           <div style={{ color: '#ffff', fontWeight: 700, marginBottom: 10 }}>
             Completá los campos del cupón y luego pegá los montos (uno por línea).
           </div>
 
           <div className="form-grid" style={{ marginBottom: 10 }}>
             <div className="form-group">
-              <label>CUIT Cliente *</label>
               <label style={{ color: '#ffff' }}>CUIT Cliente *</label>
               <select
                 name="cuit"
@@ -3835,7 +3683,6 @@ function SucursalesAdmin({ clienteId }) {
             </div>
 
             <div className="form-group">
-              <label>Sucursal *</label>
               <label style={{ color: '#ffff' }}>Sucursal *</label>
               <select
                 name="sucursal_id"
@@ -3853,11 +3700,6 @@ function SucursalesAdmin({ clienteId }) {
             </div>
 
             <div className="form-group">
-              <label>Terminal *</label>
-              <select
-                name="terminal_id"
-                value={cuponForm.terminal_id}
-                onChange={handleCuponChange}
               <label style={{ color: '#ffff' }}>Terminal *</label>
               <select
                 name="terminal_id"
@@ -3874,8 +3716,6 @@ function SucursalesAdmin({ clienteId }) {
               </select>
             </div>
 
-            <div className="form-group">
-              <label>OTROS (%)</label>
             <div className="form-group" style={{ gridColumn: '1 / -1' }}>
               <label style={{ color: '#ffff' }}>ACREDITADO EN CBU/CVU</label>
               <input
@@ -3902,7 +3742,6 @@ function SucursalesAdmin({ clienteId }) {
             </div>
 
             <div className="form-group">
-              <label>COMISION FLUX (%)</label>
               <label style={{ color: '#ffff' }}>COMISION FLUX (%)</label>
               <input
                 type="number"
@@ -3916,7 +3755,6 @@ function SucursalesAdmin({ clienteId }) {
             </div>
 
             <div className="form-group">
-              <label>CONSILIACION BANCARIA (%)</label>
               <label style={{ color: '#ffff' }}>CONSILIACION BANCARIA (%)</label>
               <input
                 type="number"
@@ -3930,7 +3768,6 @@ function SucursalesAdmin({ clienteId }) {
             </div>
 
             <div className="form-group">
-              <label>IVA COMISIÓN FLUX (%)</label>
               <label style={{ color: '#ffff' }}>IVA COMISIÓN FLUX (%)</label>
               <input
                 type="number"
@@ -3944,7 +3781,6 @@ function SucursalesAdmin({ clienteId }) {
             </div>
 
             <div className="form-group" style={{ gridColumn: '1 / -1' }}>
-              <label>Detalle (es para todos los cupones)</label>
               <label style={{ color: '#ffff' }}>Detalle (es para todos los cupones)</label>
               <input
                 type="text"
@@ -3957,7 +3793,6 @@ function SucursalesAdmin({ clienteId }) {
             </div>
 
             <div className="form-group">
-              <label>FECHA, HORA</label>
               <label style={{ color: '#ffff' }}>FECHA, HORA</label>
               <input
                 type="datetime-local"
@@ -4117,7 +3952,6 @@ function SucursalesAdmin({ clienteId }) {
               <select 
                 name="terminal_id"
                 value={cuponForm.terminal_id}
-                onChange={handleCuponChange}
                 onChange={handleTerminalChange}
                 disabled={!cuponForm.sucursal_id}
                 required
@@ -4238,10 +4072,6 @@ function SucursalesAdmin({ clienteId }) {
               <label>ACREDITADO EN CBU/CVU</label>
               <input
                 type="text"
-                value={formatCbuCvu(cuponForm.cbu_cvu) || '(sin CBU/CVU en registro del cliente)'}
-                readOnly
-              />
-              <small>Se copia automáticamente desde el registro del cliente.</small>
                 name="cbu_cvu"
                 value={cuponForm.cbu_cvu}
                 onChange={handleCuponChange}
@@ -4819,9 +4649,6 @@ function SucursalesAdmin({ clienteId }) {
 </TabPanel>
 
 {showRetiroConfirmModal && (
-  <div className="modal-overlay">
-    <div className={`modal-confirm retiro-confirm ${retiroConfirmAction === 'rechazar' ? 'is-danger' : 'is-success'}`}>
-      <h3>
   <div className="modal-overlay" onClick={closeRetiroConfirmModal}>
     <div
       className={`modal-confirm retiro-confirm ${retiroConfirmAction === 'rechazar' ? 'is-danger' : 'is-success'}`}
@@ -4833,7 +4660,6 @@ function SucursalesAdmin({ clienteId }) {
           ? '¿Estas seguro de que quieres rechazar el retiro solicitado?'
           : '¿Estas seguro que quieres aceptar el retiro solicitado?'}
       </h3>
-      <p>
       <p style={{ marginTop: 0, marginBottom: 12, color: '#374151', fontSize: 13, lineHeight: 1.35 }}>
         ID del cliente: <strong>{retiroConfirmSolicitud?.cliente_id}</strong>
         {' • '}
@@ -5139,214 +4965,6 @@ function SucursalesAdmin({ clienteId }) {
       </div>
     )}
 
-    <div className="calculadora-container" style={{ maxWidth: 520 }}>
-      <div className="form-group">
-        <label>Cliente</label>
-        <select value={calcClienteCuit} onChange={(e) => setCalcClienteCuit(e.target.value)}>
-          <option value="">Seleccionar cliente</option>
-          {(clientes || []).map((c) => (
-            <option key={String(c.cuit)} value={String(c.cuit)}>
-              {c.nombre} - {c.cuit}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="form-group">
-        <label><FiDollarSign /> Monto a Cobrar *</label>
-        <input
-          type="number"
-          value={calcMonto}
-          onChange={e => setCalcMonto(e.target.value)}
-          placeholder="0.00"
-          step="0.01"
-          min="0"
-        />
-      </div>
-
-      <div className="form-group">
-        <label>Cuotas</label>
-        <select value={calcCuotas} onChange={(e) => setCalcCuotas(e.target.value)}>
-          {(() => {
-            const MAX_CUOTAS = 24;
-            const enabled = (financingPlans || [])
-              .filter(p => Number(p.enabled) === 1)
-              .filter(p => Number(p.cuotas) > 0 && Number(p.cuotas) <= MAX_CUOTAS)
-              .sort((a, b) => Number(a.cuotas) - Number(b.cuotas));
-            const opts = enabled.length > 0
-              ? enabled.map(p => ({ cuotas: Number(p.cuotas) }))
-              : [{ cuotas: 1 }, { cuotas: 3 }, { cuotas: 6 }, { cuotas: 12 }];
-            return opts.map(p => (
-              <option key={String(p.cuotas)} value={String(p.cuotas)}>
-                {String(p.cuotas)} {Number(p.cuotas) === 1 ? 'cuota' : 'cuotas'}
-              </option>
-            ));
-          })()}
-        </select>
-      </div>
-
-      {calcMonto && calcularCobranzaPreview() && (
-        <div className="calculadora-resultados">
-          <div className="resultado-item">
-            <span className="resultado-label">Cantidad de cuotas:</span>
-            <span className="resultado-valor">{calcularCobranzaPreview().cantidadCuotas}</span>
-          </div>
-          <div className="resultado-item">
-            <span className="resultado-label">Plan de cuotas (CTF):</span>
-            <span className="resultado-valor">{calcularCobranzaPreview().ctf}%</span>
-          </div>
-          <div className="resultado-item">
-            <span className="resultado-label">Precio por cada cuota:</span>
-            <span className="resultado-valor">${calcularCobranzaPreview().precioPorCuota}</span>
-          </div>
-          <div className="resultado-total" style={{ display: "flex" }}>
-            <span>Total a discar en Terminal:</span>
-            <span style={{ marginLeft: "auto" }}>
-              ${calcularCobranzaPreview().totalADicar}
-            </span>
-          </div>
-
-        </div>
-      )}
-
-      <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={saveClientCalculo}
-          disabled={configLoading}
-        >
-          Guardar calculos
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={clearCalcHistory}
-          disabled={configLoading}
-        >
-          Eliminar historial
-        </button>
-      </div>
-
-      {calcHistoryError && (
-        <div style={{ color: '#b00020', marginTop: 8 }}>{calcHistoryError}</div>
-      )}
-
-      <div style={{ marginTop: 12 }}>
-        <div style={{ fontWeight: 800, marginBottom: 6 }}>Historial de cálculos</div>
-        {calcHistoryLoading ? (
-          <div style={{ color: '#64748b' }}>Cargando...</div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {(Array.isArray(calcHistory) ? calcHistory : []).length === 0 ? (
-              <div style={{ color: '#64748b' }}>Sin historial</div>
-            ) : (
-              (calcHistory || []).map((it) => (
-                <div
-                  key={String(it.id)}
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1fr auto',
-                    gap: 10,
-                    alignItems: 'center',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: 10,
-                    padding: 10,
-                    background: '#fff'
-                  }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 800, fontFamily: 'Courier New, monospace' }}>
-                      ${Number(it.total_a_dicar || 0).toFixed(2)}
-                    </div>
-                    <div>
-                      Cliente: {(clientes || []).find(c => String(c.cuit) === String(calcClienteCuit))?.nombre || 'Cliente'} <br></br> cuit: {calcClienteCuit}
-                    </div>
-                    <div style={{ fontSize: 12, color: '#64748b' }}>
-                      {Number(it.cuotas)} cuotas | CTF {Number(it.ctf_pct || 0).toFixed(2)}% | cuota ${Number(it.precio_por_cuota || 0).toFixed(2)}
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right', fontSize: 12, color: '#64748b' }}>
-                    {it.created_at ? new Date(it.created_at).toLocaleString('es-AR') : ''}
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => deleteCalcHistoryItem(it.id)}
-                    disabled={configLoading}
-                  >
-                    Eliminar
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-
-    <div style={{ marginTop: 18 }}>
-      <h3 style={{ margin: '0 0 8px 0' }}>Edición de planes (CTF)</h3>
-      <div style={{ marginBottom: 10, color: '#475569' }}>
-        Los cambios que guardes acá se reflejan en la calculadora del cliente.
-      </div>
-
-      <div style={{ marginBottom: 14, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          className={`btn btn-secondary calc-flag-btn ${financingEditingActive === true ? 'calc-flag-btn-active' : ''}`}
-          onClick={() => setFinancingEditing(true)}
-          disabled={configLoading}
-        >
-          Marcar "Estoy editando"
-        </button>
-        <button
-          type="button"
-          className={`btn btn-secondary calc-flag-btn ${financingEditingActive === false ? 'calc-flag-btn-active' : ''}`}
-          onClick={() => setFinancingEditing(false)}
-          disabled={configLoading}
-        >
-          Quitar aviso
-        </button>
-        <button
-          type="button"
-          className="refresh-btn"
-          onClick={loadFinancingPlans}
-          disabled={configLoading}
-          style={{ whiteSpace: 'nowrap' }}
-        >
-          Refrescar
-        </button>
-      </div>
-
-      {financingPlansError && (
-        <div style={{ color: '#b00020', marginBottom: 8 }}>{financingPlansError}</div>
-      )}
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {financingPlans.map((p, idx) => (
-          <div key={idx} className="calc-plan-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto auto', gap: 8, alignItems: 'center' }}>
-            <input
-              type="number"
-              min="1"
-              max="24"
-              value={String(p.cuotas)}
-              className="calc-plan-input"
-              onChange={(e) => updateFinancingPlanRow(idx, { cuotas: Number(e.target.value) })}
-              placeholder="Cuotas"
-            />
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={String(p.ctf_pct)}
-              className="calc-plan-input"
-              onChange={(e) => updateFinancingPlanRow(idx, { ctf_pct: e.target.value })}
-              placeholder="CTF %"
-            />
-          </div>
-        ))}
-      </div>
-    </div>
   </div>
 </TabPanel>
 
@@ -5733,9 +5351,6 @@ function TerminalesAdmin({ clienteId }) {
   const [nombre, setNombre] = useState('');
   const [tipo, setTipo] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -5807,9 +5422,6 @@ function TerminalesAdmin({ clienteId }) {
   }, [fetchSucursales]);
 
   useEffect(() => {
-    fetchTerminales();
-  }, [fetchTerminales]);
-
     const saved = sessionStorage.getItem(storageKey) || '';
     setSucursalId(saved);
     setTerminales([]);
@@ -5918,18 +5530,6 @@ function TerminalesAdmin({ clienteId }) {
       setHeight('0px');
     }
   }, [minimizado, nombre, tipo, sucursalId, terminales, error, success, loading]);
-  return (
-    <div className="terminales-admin-form" style={{ background: '#fff', borderRadius: 8, boxShadow: '0 2px 8px #0001', padding: 24, marginBottom: 32 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-        <h3 style={{ margin: 0, color: '#2a2a2a' }}>Gestión de terminales</h3>
-        <button
-          type="button"
-          aria-label={minimizado ? 'Expandir' : 'Minimizar'}
-          onClick={() => setMinimizado(m => !m)}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, fontSize: 18, transition: 'transform 0.3s', transform: minimizado ? 'rotate(-90deg)' : 'rotate(0deg)' }}
-        >
-          <span style={{ display: 'inline-block', transition: 'transform 0.3s' }}>▼</span>
-        </button>
 
   const terminalesOrdenadas = useMemo(() => {
     const base = Array.isArray(terminales) ? terminales : [];
@@ -5992,7 +5592,6 @@ function TerminalesAdmin({ clienteId }) {
           opacity: minimizado ? 0 : 1
         }}
       >
-        <form onSubmit={handleAddTerminal} className="form-grid" style={{ marginBottom: '1.5rem', gap: 16 }}>
         <form ref={addTerminalFormRef} onSubmit={handleAddTerminal} className="form-grid" style={{ marginBottom: '1.5rem', gap: 16 }}>
           <div className="form-group">
             <label>Sucursal</label>
@@ -6005,7 +5604,6 @@ function TerminalesAdmin({ clienteId }) {
           </div>
           <div className="form-group">
             <label>Nombre de terminal</label>
-            <input value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Nombre" />
             <input ref={addTerminalNameRef} value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Nombre" />
           </div>
           <div className="form-group">
@@ -6021,21 +5619,6 @@ function TerminalesAdmin({ clienteId }) {
         <div style={{ borderTop: '1px solid #eee', margin: '24px 0 16px 0' }} />
         <h4 style={{ margin: 0, color: '#444' }}>Listado de terminales</h4>
         {loading ? <div>Cargando...</div> : (
-          <table className="transactions-table" style={{ marginTop: 8 }}>
-            <thead>
-              <tr>
-                <th>Nombre</th>
-                <th>Tipo</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {terminales.length > 0 ? terminales.map(term => (
-                <tr key={term.id}>
-                  <td>{term.nombre}</td>
-                  <td>{term.tipo}</td>
-                  <td>
-                    <button className="btn-icon danger" title="Eliminar" onClick={() => handleDeleteTerminal(term.id)}>
           <table
             className="transactions-table"
             style={{
