@@ -176,7 +176,6 @@ const Home = () => {
           </div>
         </footer>
       </div>
-    </div>
   );
 };
 
