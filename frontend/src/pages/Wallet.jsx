@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
-import { FiDollarSign, FiRefreshCw, FiArrowUpRight, FiArrowDownLeft, FiLogOut, FiSend, FiPlus, FiTrendingUp, FiEye, FiEyeOff, FiX, FiTrash2, FiCheckSquare, FiEdit, FiCreditCard, FiMoreVertical, FiArrowLeft, FiGrid, FiUser, FiList, FiHelpCircle, FiShield, FiFileText, FiPlusCircle, FiBell, FiDownload } from 'react-icons/fi';
 import { FiDollarSign, FiRefreshCw, FiArrowUpRight, FiArrowDownLeft, FiLogOut, FiSend, FiPlus, FiTrendingUp, FiEye, FiEyeOff, FiX, FiTrash2, FiCheckSquare, FiEdit, FiCreditCard, FiMoreVertical, FiArrowLeft, FiGrid, FiUser, FiList, FiHelpCircle, FiShield, FiFileText, FiPlusCircle, FiDownload } from 'react-icons/fi';
 import { FiCopy } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
@@ -104,15 +103,6 @@ export default function Wallet() {
   const [showLiquidacion, setShowLiquidacion] = useState(true);
   const [montoCobranza, setMontoCobranza] = useState('');
   const [cuotas, setCuotas] = useState('1');
-  const [financingPlans, setFinancingPlans] = useState(null);
-  
-  // New state for commerce income form
-  const [showIngresoComercioForm, setShowIngresoComercioForm] = useState(false);
-  const [comercioCuit, setComercioCuit] = useState('');
-  const [comercioRazonSocial, setComercioRazonSocial] = useState('');
-  const [comercioVerificationCode, setComercioVerificationCode] = useState('');
-  const [enviandoCodigo, setEnviandoCodigo] = useState(false);
-  const [codigoEnviado, setCodigoEnviado] = useState(false);
   const [metodoPago, setMetodoPago] = useState('CREDITO_1_CUOTA');
   const [financingPlans, setFinancingPlans] = useState(null);
 
@@ -141,15 +131,6 @@ export default function Wallet() {
   const [errorPerfil, setErrorPerfil] = useState('');
   const [successPerfil, setSuccessPerfil] = useState('');
   const [refreshPerfilLoading, setRefreshPerfilLoading] = useState(false);
-  const [showIngresoForm, setShowIngresoForm] = useState(false);
-  const [montoIngreso, setMontoIngreso] = useState('');
-  const [loadingIngreso, setLoadingIngreso] = useState(false);
-  const [errorIngreso, setErrorIngreso] = useState('');
-  const [successIngreso, setSuccessIngreso] = useState('');
-  const [razonSocialComercio, setRazonSocialComercio] = useState('');
-  const [codigoVerificacion, setCodigoVerificacion] = useState('');
-  const [compartirDatos, setCompartirDatos] = useState(false);
-  const [shareMessage, setShareMessage] = useState('');
   const [showFluxPos, setShowFluxPos] = useState(false);
   const [fluxPosMonto, setFluxPosMonto] = useState('');
   const [fluxPosNote, setFluxPosNote] = useState('');
@@ -274,7 +255,6 @@ export default function Wallet() {
         setUserData(prev => ({ ...prev, firstName }));
       }
     } catch (err) {
-     // console.log('No se pudo obtener nombre de usuario:', err?.response?.data || err.message);
     }
   };
 
@@ -286,9 +266,6 @@ export default function Wallet() {
         if (typeof clientRes.data.data.saldo !== 'undefined') {
           setBalance(Number(clientRes.data.data.saldo || 0));
         }
-        // Actualizar liquidación diaria desde el perfil del cliente
-        if (typeof clientRes.data.data.liquidacion_diaria !== 'undefined') {
-          setLiquidacionTotal(Number(clientRes.data.data.liquidacion_diaria || 0));
         // Guardar el modo de acreditación
         if (clientRes.data.data.wallet_mode) {
           setModoAcreditacion(clientRes.data.data.wallet_mode);
@@ -305,7 +282,6 @@ export default function Wallet() {
         if (savedImage) setProfileImage(savedImage);
       }
     } catch (err) {
-      // console.log('No se pudieron cargar datos del cliente', err);
     }
   };
 
@@ -328,17 +304,6 @@ export default function Wallet() {
       await fetchPerfilCliente(currentCuit || userCuit);
 
       // Movimientos
-      const movRes = await api.get(`/transacciones?cuit=${encodeURIComponent(currentCuit || userCuit || '')}`);
-      const movs = movRes.data.data || [];
-      // Obtener cupones por separado
-      let cupones = [];
-      try {
-        const cupRes = await api.get(`/transacciones?tipo_movimiento=CUPON&cuit=${encodeURIComponent(currentCuit || userCuit || '')}`);
-        cupones = cupRes.data.data || [];
-      } catch (e) {
-        cupones = [];
-      }
-      // Normalizar movimientos
       // IMPORTANTE: pedimos los movimientos del día (Argentina) desde backend para evitar problemas
       // de timezone al filtrar por created_at en el navegador.
       const hoyISO = getArgentinaISODate();
@@ -366,21 +331,6 @@ export default function Wallet() {
         _source: 'transaccion',
         estado: String(m?.estado ?? '').trim().toUpperCase(),
       }));
-      // Normalizar cupones y agregar al array de movimientos si no están
-      const normalizedCupones = cupones.map(c => ({
-        ...c,
-        _source: 'cupon',
-        estado: String(c?.estado ?? '').trim().toUpperCase(),
-        tipo_movimiento: 'CUPON',
-      }));
-      // Evitar duplicados por id
-      const allMovimientos = [...normalizedMovs];
-      normalizedCupones.forEach(c => {
-        if (!allMovimientos.some(m => m.id === c.id)) {
-          allMovimientos.push(c);
-        }
-      });
-      setMovimientos(allMovimientos);
       
       // Usar solo los movimientos por ahora
       setMovimientos(normalizedMovs);
@@ -400,13 +350,6 @@ export default function Wallet() {
       console.error('Error fetching data:', error);
       if (error.response?.status === 401) {
         localStorage.removeItem('token');
-        sessionStorage.removeItem('token');
-        navigate('/login');
-      } else if (error.response?.status === 429) {
-        // Mostrar mensaje amigable antes de cerrar sesión
-        alert('Has realizado demasiadas solicitudes en poco tiempo. Por favor, vuelve a intentarlo en unos minutos. Tu sesión se cerrará por seguridad.');
-        localStorage.removeItem('token');
-        sessionStorage.removeItem('token');
         navigate('/login');
       }
     } finally {
@@ -492,16 +435,12 @@ export default function Wallet() {
         const normalized = plans
           .map(p => ({
             cuotas: Number(p?.cuotas),
-            ctf_pct: Number(p?.ctf_pct),
             ctf_pct: String(p?.ctf_pct ?? ''),
             enabled: p?.enabled === false || p?.enabled === 0 ? 0 : 1,
           }))
           .filter(p =>
             Number.isFinite(p.cuotas) &&
             p.cuotas > 0 &&
-            p.cuotas <= MAX_CUOTAS &&
-            Number.isFinite(p.ctf_pct) &&
-            p.ctf_pct >= 0
             p.cuotas <= MAX_CUOTAS
           );
 
@@ -670,30 +609,6 @@ export default function Wallet() {
     return name && name.length ? name.charAt(0).toUpperCase() : '';
   };
 
-  // Suma total de los netos liquidados en cupones (APROBADO / PAGADO)
-  const computedLiquidacion = useMemo(() => {
-    if (!Array.isArray(movimientos)) return 0;
-    
-    const cupones = movimientos.filter(m => String(m.tipo_movimiento || '').toUpperCase() === 'CUPON' && String(m.estado || '').toUpperCase() !== 'ELIMINADO');
-    const cuponesAprobados = cupones.filter(m => ['APROBADO', 'PAGADO'].includes(String(m.estado || '').toUpperCase()));
-    const total = cuponesAprobados.reduce((s, m) => s + (Number(m.neto) || 0), 0);
-    
-    console.log('DEBUG - Liquidación:');
-    console.log('- Total movimientos:', movimientos.length);
-    console.log('- Cupones encontrados:', cupones.length);
-    console.log('- Cupones aprobados/pagados:', cuponesAprobados.length);
-    console.log('- Suma total (VALOR LIQUIDADO):', total);
-    console.log('- Cupones aprobados (neto = valor liquidado):', cuponesAprobados.map(c => ({ 
-      id: c.id, 
-      montoBruto: c.montoBruto, 
-      neto: c.neto, 
-      estado: c.estado 
-    })));
-    
-    return total;
-  }, [movimientos]);
-
-  const displayedLiquidacion = computedLiquidacion;
   // Suma total de los netos liquidados en cupones (APROBADO / PAGADO) y depósitos aprobados
   const computedLiquidacion = useMemo(() => {
     if (!Array.isArray(movimientos)) {
@@ -796,8 +711,6 @@ export default function Wallet() {
     return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(payload)}`;
   };
 
-  const createFluxPosPreference = async () => {
-    setErrorFluxPos('');
   // const createFluxPosPreference = async () => {
   //   setErrorFluxPos('');
   //   setLoadingFluxPos(true);
@@ -838,28 +751,6 @@ export default function Wallet() {
     try {
       const amount = Number(fluxPosMonto);
       const safeAmount = Number.isFinite(amount) && amount > 0 ? amount : 1;
-      const res = await api.post('/mercadopago/preference', {
-        title: 'Cobro FluxPOS',
-        amount: safeAmount,
-      });
-      const preferenceId = res.data?.preference_id || res.data?.data?.id || res.data?.id;
-      const initPoint =
-        res.data?.preference_url ||
-        res.data?.data?.init_point ||
-        res.data?.data?.sandbox_init_point ||
-        res.data?.init_point ||
-        res.data?.sandbox_init_point;
-
-      if (!preferenceId) throw new Error('No se recibió preferenceId');
-      if (!initPoint) throw new Error('No se recibió init_point');
-
-      setFluxPosPreferenceId(preferenceId);
-      setFluxPosCheckoutUrl(initPoint);
-    } catch (e) {
-      const msg = e?.response?.data?.msg || e?.message || 'Error generando link de pago';
-      setErrorFluxPos(String(msg));
-      setFluxPosCheckoutUrl('');
-      setFluxPosPreferenceId('');
 
       const res = await api.post('/epagos/qr', {
         amount: safeAmount,
@@ -884,7 +775,6 @@ export default function Wallet() {
 
   useEffect(() => {
     if (!showFluxPos) return;
-    createFluxPosPreference();
     createEpagosQr();
   }, [showFluxPos]);
  
@@ -982,13 +872,6 @@ export default function Wallet() {
     setLoadingRetiro(true);
 
     try {
-      const monto = parseFloat(montoRetiro);
-      if (!monto || monto <= 0) throw new Error('Ingrese un monto válido');
-      
-      // Validar que el monto no exceda la liquidación diaria disponible
-      const liquidacionDisponible = showLiquidacion ? displayedLiquidacion : 0;
-      if (monto > liquidacionDisponible) {
-        throw new Error(`El monto no puede superar la liquidación diaria disponible: ${formatCurrency(liquidacionDisponible)}`);
       const centavos = parseArAmountToCentavos(montoRetiro);
       const monto = centavos / 100;
       if (!monto || monto <= 0) throw new Error('Ingrese un monto válido');
@@ -1043,10 +926,6 @@ export default function Wallet() {
 
       setLoadingRetiroToken(true);
 
-      const res = await api.post('/retiros/confirmar-token', {
-        id: retiroTokenRetiroId,
-        token: tokenClean,
-      });
       let res;
       if (retiroTokenStep === 2) {
         res = await api.post('/retiros/confirmar-token2', {
@@ -1089,7 +968,6 @@ export default function Wallet() {
     setLoadingPerfil(true);
 
     try {
-      if (!editAlias && !editEdad && !editDireccion && !editUbicacion && !editSexo) {
       if (!editAlias && !editBanco && !editEdad && !editDireccion && !editUbicacion && !editSexo) {
         throw new Error('Ingrese al menos un campo para actualizar');
       }
@@ -1117,89 +995,6 @@ export default function Wallet() {
       setErrorPerfil(error.response?.data?.msg || error.message);
     } finally {
       setLoadingPerfil(false);
-    }
-  };
-
-  const handleIngresoMonto = async (e) => {
-    e.preventDefault();
-    setErrorIngreso('');
-    setSuccessIngreso('');
-    setLoadingIngreso(true);
-
-    try {
-      const monto = parseFloat(montoIngreso);
-      if (!monto || monto <= 0) {
-        throw new Error('Ingrese un monto válido mayor a 0');
-      }
-
-      // Validaciones adicionales para los nuevos campos
-      if (!String(userCuit || '').trim()) throw new Error('CUIT no disponible');
-      if (!String(razonSocialComercio || '').trim()) throw new Error('Ingrese la razón social del comercio');
-      if (!String(codigoVerificacion || '').trim()) throw new Error('Ingrese el código de verificación');
-      if (!compartirDatos) throw new Error('Debe autorizar compartir los datos');
-
-      const response = await api.post('/transacciones/ingresar-dinero', { 
-        cuit: userCuit, 
-        monto,
-        razon_social_comercio: razonSocialComercio,
-        codigo_verificacion: codigoVerificacion,
-        compartir_datos: compartirDatos
-      });
-
-      setSuccessIngreso('Dinero ingresado: --');
-      setMontoIngreso('');
-      setRazonSocialComercio('');
-      setCodigoVerificacion('');
-      setCompartirDatos(false);
-      setShowIngresoForm(false);
-      
-      // Forzar recarga inmediata de datos
-      setTimeout(() => {
-        fetchData();
-      }, 300);
-    } catch (error) {
-      console.error('[INGRESO] Error:', error);
-      setErrorIngreso(error.response?.data?.msg || error.message);
-    } finally {
-      setLoadingIngreso(false);
-    }
-  };
-
-  const handleShareDatos = async () => {
-    try {
-      const payload = `CUIT: ${userCuit || '-'}\nRazón social: ${razonSocialComercio || userData?.nombre || '-'} `;
-      await navigator.clipboard.writeText(payload);
-      setShareMessage('Datos copiados al portapapeles');
-      setTimeout(() => setShareMessage(''), 2500);
-    } catch (e) {
-      setShareMessage('No se pudo copiar');
-      setTimeout(() => setShareMessage(''), 2500);
-    }
-  };
-
-  const handleEnviarCodigo = async () => {
-    setEnviandoCodigo(true);
-    setErrorIngreso('');
-    
-    
-    // Check if email exists
-    if (!userData?.email) {
-      setErrorIngreso('No se encontró el email del usuario');
-      setEnviandoCodigo(false);
-      return;
-    }
-    
-    console.log('Enviando código a:', userData.email);
-    try {
-      await api.post('/auth/enviar-codigo-verificacion', { email: userData.email });
-      setCodigoEnviado(true);
-      setSuccessIngreso('Código de verificación enviado a tu correo');
-      setTimeout(() => setSuccessIngreso(''), 5000);
-    } catch (error) {
-      console.error('Error enviando código:', error.response?.data);
-      setErrorIngreso(error.response?.data?.msg || 'Error al enviar código de verificación');
-    } finally {
-      setEnviandoCodigo(false);
     }
   };
 
@@ -1232,18 +1027,6 @@ export default function Wallet() {
 
     const cantidadCuotas = parseInt(cuotas);
 
-    const defaultCtfPorcentajes = {
-      1: 17.85,
-      3: 42.19,
-      6: 60.28,
-      12: 108.69
-    };
-
-    const ctfFromPlans = Array.isArray(financingPlans)
-      ? (financingPlans.find(p => Number(p.cuotas) === Number(cantidadCuotas) && Number(p.enabled) === 1)?.ctf_pct)
-      : undefined;
-
-    const ctf = Number.isFinite(Number(ctfFromPlans)) ? Number(ctfFromPlans) : (defaultCtfPorcentajes[cantidadCuotas] || 0);
     // Porcentajes CTF por método de pago (editables)
     const metodosPagoCtf = {
       'QR_INTEROPERABLE_3_0': 0,
@@ -1282,9 +1065,6 @@ export default function Wallet() {
 
     return {
       cantidadCuotas,
-      ctf: ctf.toFixed(2),
-      precioPorCuota: precioPorCuota.toFixed(2),
-      totalADicar: montoConInteres.toFixed(2)
       ctf: Number(ctf).toFixed(2),
       precioPorCuota: Number(precioPorCuota).toFixed(2),
       totalADicar: montoConInteres.toFixed(2),
@@ -1293,12 +1073,6 @@ export default function Wallet() {
   };
 
   const getEstadoColor = (estado) => {
-    switch (estado) {
-      case 'PENDIENTE': return 'status-pending';
-      case 'APROBADO':
-      case 'PAGADO': return 'status-approved';
-      case 'RECHAZADO': return 'status-rejected';
-      default: return 'status-default';
     const st = String(estado || '').trim().toUpperCase();
     switch (st) {
       case 'PENDIENTE':
@@ -1342,7 +1116,6 @@ export default function Wallet() {
       'CUPON': '📊 Cupón Acreditado',
       'AJUSTE_NEGATIVO': '⚠️ Ajuste',
       'PAGO_RETIRO': '💸 Retiro',
-      'ACREDITACION': '✅ Acreditación'
       'ACREDITACION': '✅ Acreditación',
       'INGRESO': '💰 Ingreso Acreditado',
       'DEPOSIT_APPROVED': '💰 Ingreso Acreditado'
@@ -1610,7 +1383,9 @@ export default function Wallet() {
     }
   };
 
+  // =====================
   // RENDER PRINCIPAL
+  // =====================
 
   if (loading) {
     return <div className="wallet-container"><p>Cargando...</p></div>;
@@ -1649,9 +1424,6 @@ export default function Wallet() {
         </div>
 
         <div className="header-actions">
-          <div className="notificaciones-desktop">
-            <Notificaciones cuit={userCuit} />
-          </div>
           <button onClick={handleRefresh} className="btn-icon header-action-btn wallet-mobile-refresh-btn" title="Actualizar"><FiRefreshCw /></button>
 
           <button
@@ -1699,7 +1471,6 @@ export default function Wallet() {
                     setShowMobileNotificaciones(true);
                   }}
                 >
-                  <FiBell />
                   <span className="wallet-mobile-drawer-item-text">Mis notificaciones</span>
                   {unreadNotifCount > 0 && (
                     <span className="wallet-mobile-drawer-badge">{unreadNotifCount > 9 ? '9+' : unreadNotifCount}</span>
@@ -1732,7 +1503,6 @@ export default function Wallet() {
                     setShowFluxPos(true);
                   }}
                 >
-                  <FiCreditCard /> FluxPOS
                   <FiCreditCard /> ARW PAY
                 </button>
                 <a 
@@ -1917,7 +1687,6 @@ export default function Wallet() {
               )}
             </div>
               <div className="balance-greeting-small">
-              <h4>Hola, {(userData.firstName) || (userData.razon_social || 'Cliente').split(' ')[0]}</h4>
             </div>
           </div>
         </div>
@@ -1951,23 +1720,6 @@ export default function Wallet() {
 
       {/* BOTONES DE ACCIÓN */}
       <div className="balance-actions">
-       {/*<button onClick={() => setShowIngresoComercioForm(!showIngresoComercioForm)} className="btn-ingreso-comercio">
-         <FiPlus /> {showIngresoComercioForm ? 'Cancelar' : 'Ingresar dinero'}
-       </button>*/}
-        {/* <button onClick={() => setShowEditPerfil(!showEditPerfil)} className="btn-editar-perfil">
-          <FiEdit /> {showEditPerfil ? 'Cancelar' : 'Editar Perfil'}
-        </button> */}
-        {/*<button onClick={() => setShowRetiroForm(!showRetiroForm)} className="btn-retiro">
-          <FiSend /> {showRetiroForm ? 'Cancelar' : 'Solicitar Retiro'}
-        </button>*/}
-        <button onClick={() => setShowCalculadora(!showCalculadora)} className="btn-calculadora">
-          <FiTrendingUp /> {showCalculadora ? 'Cancelar' : 'Calculadora'}
-        </button>
-        <button className="btn-fluxpos" onClick={() => setShowFluxPos(true)}>
-          <FiCreditCard /> FluxPOS
-        </button>
-      </div>
-
         {!isDirectBankMode && (
           <button
             type="button"
@@ -2034,7 +1786,6 @@ export default function Wallet() {
           <div className="fluxpos-grid">
             <div className="fluxpos-qr-card">
               <div className="fluxpos-qr-wrap">
-                <img className="fluxpos-qr" src={getFluxPosQrUrl()} alt="QR de pago" />
                 {fluxPosQrBase64 ? (
                   <img className="fluxpos-qr" src={`data:image/png;base64,${fluxPosQrBase64}`} alt="QR de pago" />
                 ) : (
@@ -2080,8 +1831,6 @@ export default function Wallet() {
                     step="0.01"
                   />
                 </div>
-
-              {
                 <span>En caso de que el monto no sea aplicado, por favor recuerde actualizar el código QR.</span>
               {/*
                 <div className="fluxpos-field">
@@ -2094,8 +1843,6 @@ export default function Wallet() {
                     maxLength={120}
                   />
                 </div>
-              }
-              
               */}   
 
               </div>
@@ -2104,7 +1851,6 @@ export default function Wallet() {
           </div>
 
           <div className="fluxpos-footer">
-            <button className="btn-secondary" type="button" onClick={createFluxPosPreference} disabled={loadingFluxPos}>Actualizar QR</button>
             <button className="btn-secondary" type="button" onClick={createEpagosQr} disabled={loadingFluxPos}>Actualizar QR</button>
             <button className="btn-secondary" type="button" onClick={() => setShowFluxPos(false)}>Cerrar</button>
           </div>
@@ -2217,8 +1963,6 @@ export default function Wallet() {
                     </button>
                   )}
                   <div style={{ fontSize: 12, opacity: 0.9, fontWeight: 700, cursor: 'pointer', textDecoration: 'underline', color: '#302929ff' }} onClick={() => {
-                       console.log('Click en Más información', { mostrarDetalle, cuponModalVars: window.cuponModalVars });
-                       setMostrarDetalle(!mostrarDetalle);
                                               setMostrarDetalle(!mostrarDetalle);
                      }}>
                     Más información
@@ -2265,8 +2009,6 @@ export default function Wallet() {
                 </h3>
               </div><br />
              { /* <div style={{ fontSize: 12, opacity: 0.9, fontWeight: 700, cursor: 'pointer', textDecoration: 'underline', color: '#302929ff' }} onClick={() => {
-                       console.log('Click en Más información', { mostrarDetalle, cuponModalVars: window.cuponModalVars });
-                       setMostrarDetalle(!mostrarDetalle);
                                               setMostrarDetalle(!mostrarDetalle);
                      }}>
                     Más información
@@ -2433,7 +2175,6 @@ export default function Wallet() {
       <div
         style={{
           marginTop: '8px',
-          background: '#0b2a6a',
           background: 'linear-gradient(90deg, #d63384 0%, #a855f7 100%)',
           color: '#fff',
           fontWeight: 900,
@@ -2453,9 +2194,6 @@ export default function Wallet() {
           overflow: 'hidden'
         }}
       >
-        <div style={{ padding: '8px', background: '#f9a8d4' }}>
-          {console.log('Datos del cupón:', cuponAcreditadoData)}
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <div style={{ padding: '8px', background: '#fbcfe8' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <tbody>
@@ -2469,7 +2207,6 @@ export default function Wallet() {
               </tr>
 
               <tr>
-                <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0' }}>
                 <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0' }}>  
                   Comisión Flux
                 </td>
@@ -2557,7 +2294,6 @@ export default function Wallet() {
       <button
         onClick={() => setMostrarDetalle(false)}
         style={{
-          background: '#0f172a',
           background: 'linear-gradient(90deg, #d63384 0%, #a855f7 100%)',
           color: '#fff',
           border: 'none',
@@ -2618,44 +2354,6 @@ export default function Wallet() {
         </form>
       </Modal>
 
-      {/* FORMULARIO INGRESO DE DINERO */}
-      <Modal open={showIngresoForm} onClose={() => setShowIngresoForm(false)}>
-        <h3>Ingresar Dinero a la Billetera</h3>
-        {errorIngreso && <div className="alert alert-error">{errorIngreso}</div>}
-        {successIngreso && <div className="alert alert-success">{successIngreso}</div>}
-        <form onSubmit={handleIngresoMonto}>
-          <div className="form-group">
-            <label>CUIT</label>
-            <input type="text" value={userCuit || ''} disabled />
-          </div>
-          <div className="form-group">
-            <label>Razón social del comercio *</label>
-            <input type="text" value={razonSocialComercio} onChange={e => setRazonSocialComercio(e.target.value)} placeholder={userData?.nombre || ''} />
-          </div>
-          <div className="form-group">
-            <label>Código de verificación *</label>
-            <input type="text" value={codigoVerificacion} onChange={e => setCodigoVerificacion(e.target.value.replace(/\D/g, ''))} maxLength={10} placeholder="000000" />
-          </div>
-          <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input type="checkbox" checked={compartirDatos} onChange={e => setCompartirDatos(!!e.target.checked)} />
-              <span>Autorizo compartir mis datos</span>
-            </label>
-            <button type="button" className="btn-secondary" onClick={handleShareDatos} style={{ marginLeft: 'auto' }}>
-              Compartir datos
-            </button>
-          </div>
-          {shareMessage && <div style={{ fontSize: 13, color: '#16a34a', marginBottom: 8 }}>{shareMessage}</div>}
-          <div className="form-group">
-            <label>Monto a Ingresar *</label>
-            <input type="number" value={montoIngreso} onChange={e => setMontoIngreso(e.target.value)} placeholder="0.00" step="0.01" min="0.01" />
-          </div>
-          <button className="btn-primary" disabled={loadingIngreso}>
-            {loadingIngreso ? 'Procesando...' : 'Ingresar Dinero'}
-          </button>
-        </form>
-      </Modal>
-
       {/* FORMULARIO RETIRO */}
       <Modal open={showRetiroForm} onClose={() => setShowRetiroForm(false)}>
         <h3>Solicitar Retiro</h3>
@@ -2671,7 +2369,6 @@ export default function Wallet() {
           )}
           <div className="form-group">
             <label>Monto *</label>
-            <input type="number" value={montoRetiro} onChange={e => setMontoRetiro(e.target.value)} />
             <input
               type="text"
               inputMode="decimal"
@@ -2713,7 +2410,6 @@ export default function Wallet() {
       >
         <h3>Autorizar Retiro</h3>
         <div style={{ fontSize: 13, color: '#6b7280', marginBottom: 10 }}>
-          Ingresá el código que te enviamos por correo para autorizar el retiro.
           {retiroTokenStep === 2
             ? 'Ingresá el segundo código que te enviamos por correo para confirmar el retiro.'
             : 'Ingresá el código que te enviamos por correo para autorizar el retiro.'}
@@ -2746,7 +2442,6 @@ export default function Wallet() {
         <form onSubmit={(e) => handleSolicitarRetiro(e, true)}>
           <div className="form-group">
             <label>Monto *</label>
-            <input type="number" value={montoRetiro} onChange={e => setMontoRetiro(e.target.value)} />
             <input
               type="text"
               inputMode="decimal"
@@ -2790,29 +2485,6 @@ export default function Wallet() {
           <div className="form-group">
             <label><FiDollarSign /> Monto a Cobrar *</label>
             <input type="number" value={montoCobranza} onChange={e => setMontoCobranza(e.target.value)} placeholder="0.00" step="0.01" min="0" />
-          </div>
-          {/* CUOTAS */}
-          <div className="form-group">
-            <label>Cuotas</label>
-            <select value={cuotas} onChange={handleCuotasChange}>
-              {(() => {
-                const enabled = Array.isArray(financingPlans)
-                  ? financingPlans
-                      .filter(p => Number(p.enabled) === 1)
-                      .sort((a, b) => Number(a.cuotas) - Number(b.cuotas))
-                  : [];
-
-                const opts = enabled.length > 0
-                  ? enabled.map(p => ({ cuotas: Number(p.cuotas) }))
-                  : [{ cuotas: 1 }, { cuotas: 3 }, { cuotas: 6 }, { cuotas: 12 }];
-
-                return opts.map(p => (
-                  <option key={String(p.cuotas)} value={String(p.cuotas)}>
-                    {String(p.cuotas)} {Number(p.cuotas) === 1 ? 'cuota' : 'cuotas'}
-                  </option>
-                ));
-              })()}
-            </select>
           </div>
           {/* MÉTODO DE PAGO */}
           <div className="form-group">
@@ -2915,7 +2587,6 @@ export default function Wallet() {
       {/* MOVIMIENTOS */}
       <div className="movimientos-card">
         <div className="movimientos-header">
-          <h3>Historial de Movimientos</h3>
           <div className="movimientos-header-left">
             <button
               type="button"
@@ -2968,7 +2639,6 @@ export default function Wallet() {
               id: `retiro-${r.id}`,
               _source: 'retiro',
               tipo_movimiento: 'PAGO_RETIRO',
-              descripcion: `Retiro (${estado})`,
               descripcion: `Retiro (${getEstadoLabel(estado)})`,
               numero_lote: null,
               created_at: getRetiroEventAt(r),
@@ -2986,7 +2656,6 @@ export default function Wallet() {
               return tb - ta;
             });
 
-          if (lista.length === 0) {
           const listaFiltrada = lista.filter((m) => {
             if (movimientosTab === 'ALL') return true;
             const tipo = String(m?.tipo_movimiento || '').toUpperCase();
@@ -3007,7 +2676,6 @@ export default function Wallet() {
 
           return (
             <div className="movimientos-list">
-              {lista.map(mov => (
               {listaFiltrada.map(mov => (
                 <div
                   key={mov.id}
@@ -3017,10 +2685,6 @@ export default function Wallet() {
                   onClick={() => {
                     if (selectMovMode) return;
                     if (mov._source !== 'transaccion') return;
-                    if (String(mov.tipo_movimiento || '').toUpperCase() !== 'CUPON') return;
-                    const est = String(mov.estado || '').toUpperCase();
-                    if (!['APROBADO', 'PAGADO'].includes(est)) return;
-                    openCuponAcreditadoModal(mov);
                     const tipo = String(mov.tipo_movimiento || '').toUpperCase();
                     const est = String(mov.estado || '').toUpperCase();
                     if (!['APROBADO', 'PAGADO'].includes(est)) return;
@@ -3036,12 +2700,6 @@ export default function Wallet() {
                     if (e.key !== 'Enter') return;
                     if (selectMovMode) return;
                     if (mov._source !== 'transaccion') return;
-                    if (String(mov.tipo_movimiento || '').toUpperCase() !== 'CUPON') return;
-                    const est = String(mov.estado || '').toUpperCase();
-                    if (!['APROBADO', 'PAGADO'].includes(est)) return;
-                    openCuponAcreditadoModal(mov);
-                  }}
-                  style={{ cursor: (!selectMovMode && mov._source === 'transaccion' && String(mov.tipo_movimiento || '').toUpperCase() === 'CUPON' && ['APROBADO', 'PAGADO'].includes(String(mov.estado || '').toUpperCase())) ? 'pointer' : 'default' }}
                     const tipo = String(mov.tipo_movimiento || '').toUpperCase();
                     const est = String(mov.estado || '').toUpperCase();
                     if (!['APROBADO', 'PAGADO'].includes(est)) return;
@@ -3126,7 +2784,6 @@ export default function Wallet() {
 
                   <div className="movimiento-monto">
                     <div className={`monto ${Number(mov.neto || 0) >= 0 ? 'positivo' : 'negativo'}`}>{formatCurrency(Number(mov.neto || 0))}</div>
-                    <span className={`status ${getEstadoColor(mov.estado)}`}>{mov.estado}</span>
                     <span className={`status ${getEstadoColor(mov.estado)}`}>{getEstadoLabel(mov.estado)}</span>
                   </div>
                 </div>
@@ -3150,7 +2807,6 @@ export default function Wallet() {
       </Modal>
 
       {/* RETIROS RECHAZADOS */}
-      {retiros.some(r => ['RECHAZADO', 'RECHAZADA', 'REJECTED', 'DENEGADO', 'DENEGADA'].includes(r.estado)) && (
       {retiros.some(r => ['RECHAZADO', 'RECHAZADA', 'REJECTED', 'DENEGADO', 'DENEGADA'].includes(String(r?.estado || '').toUpperCase())) && (
         <div className="retiros-paid-card">
           <div className="movimientos-header">
@@ -3158,7 +2814,6 @@ export default function Wallet() {
           </div>
           <div className="retiros-list">
             {retiros
-              .filter(r => ['RECHAZADO', 'RECHAZADA', 'REJECTED', 'DENEGADO', 'DENEGADA'].includes(r.estado))
               .filter(r => ['RECHAZADO', 'RECHAZADA', 'REJECTED', 'DENEGADO', 'DENEGADA'].includes(String(r?.estado || '').toUpperCase()))
               .map(r => (
                 <div key={r.id} className="retiro-item rejected">
@@ -3167,7 +2822,6 @@ export default function Wallet() {
                     <div className="movimiento-fecha">{formatDate(getRetiroRejectedAt(r))}</div>
                     <div>{getRetiroMotivo(r) ? `Motivo: ${getRetiroMotivo(r)}` : 'Motivo: -'}</div>
                   </div>
-                  <span className="status status-rejected">✕ {r.estado}</span>
                   <span className="status status-rejected">✕ {getEstadoLabel(r.estado)}</span>
                 </div>
               ))}
@@ -3176,14 +2830,12 @@ export default function Wallet() {
       )}
 
       {/* RETIROS PROCESADOS */}
-      {retiros.some(r => r.estado === 'PENDIENTE') && (
       {retiros.some(r => ['APROBADO', 'PAGADO', 'APPROVED'].includes(String(r?.estado || '').toUpperCase())) && (
         <div className="retiros-paid-card">
           <div className="movimientos-header">
             <h3>Retiros Procesados</h3>
           </div>
           <div className="retiros-list">
-            {retiros.filter(r => r.estado === 'PENDIENTE').map(r => (
             {retiros.filter(r => ['APROBADO', 'PAGADO', 'APPROVED'].includes(String(r?.estado || '').toUpperCase())).map(r => (
               <div key={r.id} className="retiro-item paid">
                 {selectRetPaidMode && (
@@ -3207,7 +2859,6 @@ export default function Wallet() {
                 >
                   Descargar
                 </button>
-                <span className="status status-pending">• PENDIENTE</span>
                 <span className="status status-approved">• {getEstadoLabel(r.estado)}</span>
               </div>
             ))}
@@ -3215,138 +2866,6 @@ export default function Wallet() {
         </div>
       )}
 
-      <Modal open={showConfirmDeleteRetPaid} onClose={() => setShowConfirmDeleteRetPaid(false)}>
-        <h3>{deleteRetPaidMode === 'all' ? 'Eliminar todos los retiros procesados' : 'Eliminar retiros procesados seleccionados'}</h3>
-        <p>
-          {deleteRetPaidMode === 'all'
-            ? 'Esto ocultará todos los retiros procesados del historial.'
-            : `Esto ocultará ${selectedRetPaidIds.length} retiro(s) procesado(s) del historial.`}
-        </p>
-        <div className="modal-actions">
-          <button className="btn-secondary" onClick={() => setShowConfirmDeleteRetPaid(false)}>Cancelar</button>
-          <button className="btn-danger" onClick={confirmDeleteRetPaid}>Eliminar</button>
-        </div>
-      </Modal>
-
-      {/* MODAL DE INGRESO DE COMERCIO */}
-      <Modal open={showIngresoComercioForm} onClose={() => setShowIngresoComercioForm(false)}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <h3 style={{ margin: 0 }}>Ingresar Dinero - Comercio</h3>
-        </div>
-        
-        <div style={{ marginTop: 20 }}>
-          <div className="form-group">
-            <label>CUIT del Comercio</label>
-            <input
-              type="text"
-              value={comercioCuit}
-              onChange={(e) => setComercioCuit(e.target.value)}
-              placeholder="Ingrese CUIT del comercio"
-              style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '8px' }}
-            />
-          </div>
-          
-          <div className="form-group">
-            <label>Razón Social</label>
-            <input
-              type="text"
-              value={comercioRazonSocial}
-              onChange={(e) => setComercioRazonSocial(e.target.value)}
-              placeholder="Ingrese razón social del comercio"
-              style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '8px' }}
-            />
-          </div>
-          
-          <div className="form-group">
-            <label>Código de Verificación</label>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <input
-                type="text"
-                value={comercioVerificationCode}
-                onChange={(e) => setComercioVerificationCode(e.target.value)}
-                placeholder="Ingrese código de verificación"
-                style={{ flex: 1, padding: '10px', border: '1px solid #ddd', borderRadius: '8px' }}
-              />
-              <button
-                onClick={handleEnviarCodigo}
-                disabled={enviandoCodigo}
-                style={{
-                  padding: '10px 16px',
-                  background: enviandoCodigo ? '#ccc' : '#10b981',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '8px',
-                  cursor: enviandoCodigo ? 'not-allowed' : 'pointer',
-                  fontSize: '12px'
-                }}
-              >
-                {enviandoCodigo ? 'Enviando...' : 'Enviar código'}
-              </button>
-            </div>
-            {codigoEnviado && (
-              <div style={{ fontSize: '12px', color: '#059669', marginTop: '4px' }}>
-                ✓ Código enviado a {userData?.email}
-              </div>
-            )}
-          </div>
-          
-          <div className="form-group">
-            <button
-              onClick={() => {
-                // Only allow sharing if verification code is entered
-                if (!comercioVerificationCode.trim()) {
-                  alert('Debe ingresar el código de verificación antes de compartir los datos');
-                  return;
-                }
-                
-                // Only allow sharing if CUIT and razón social are not empty
-                if (!comercioCuit.trim()) {
-                  alert('Debe ingresar el CUIT del comercio antes de compartir los datos');
-                  return;
-                }
-                
-                if (!comercioRazonSocial.trim()) {
-                  alert('Debe ingresar la razón social del comercio antes de compartir los datos');
-                  return;
-                }
-                
-                const commerceData = {
-                  cuit: comercioCuit,
-                  razonSocial: comercioRazonSocial,
-                  verificationCode: comercioVerificationCode
-                };
-                
-                // Share functionality
-                if (navigator.share) {
-                  navigator.share({
-                    title: 'Datos del Comercio',
-                    text: `CUIT: ${commerceData.cuit}\nRazón Social: ${commerceData.razonSocial}\nCódigo: ${commerceData.verificationCode}`
-                  });
-                } else {
-                  // Fallback: copy to clipboard
-                  const text = `CUIT: ${commerceData.cuit}\nRazón Social: ${commerceData.razonSocial}\nCódigo: ${commerceData.verificationCode}`;
-                  navigator.clipboard.writeText(text);
-                  alert('Datos copiados al portapapeles');
-                }
-              }}
-              disabled={!comercioVerificationCode.trim() || !comercioCuit.trim() || !comercioRazonSocial.trim()}
-              style={{
-                width: '100%',
-                padding: '12px',
-                background: (comercioVerificationCode.trim() && comercioCuit.trim() && comercioRazonSocial.trim()) ? '#10b981' : '#ccc',
-                color: 'white',
-                border: 'none',
-                borderRadius: '8px',
-                fontWeight: '600',
-                cursor: (comercioVerificationCode.trim() && comercioCuit.trim() && comercioRazonSocial.trim()) ? 'pointer' : 'not-allowed',
-                opacity: (comercioVerificationCode.trim() && comercioCuit.trim() && comercioRazonSocial.trim()) ? 1 : 0.6
-              }}
-            >
-              Compartir Datos
-            </button>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 }
