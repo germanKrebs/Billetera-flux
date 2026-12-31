@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import './Home.css';
 import fluxAdminLogo from "/Logotipo.jpeg";
-import BallAnimation from '../../components/BallAnimation.jsx';
 
 const Home = () => {
   const [showMobileMenu, setShowMobileMenu] = useState(false);
@@ -23,9 +22,7 @@ const Home = () => {
   const closeMobileMenu = () => setShowMobileMenu(false);
 
   return (
-    <div style={{ position: 'relative', zIndex: 1 }}>
-      <BallAnimation />
-      <div className="home-container">
+    <div className="home-container">
         <header className="home-header">
           <div className="home-brand">
             <img
