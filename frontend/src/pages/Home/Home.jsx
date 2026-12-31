@@ -1,9 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import './Home.css';
-//import fluxAdminLogo from '/Logotipo.jpeg';
 import fluxAdminLogo from "../../assets/images/Logotipo.jpeg";
-import fluxAdminLogo from '/Logotipo.jpeg';
 import BallAnimation from '../../components/BallAnimation.jsx';
 
 const Home = () => {
