@@ -1,0 +1,2652 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import DOMPurify from 'dompurify';
+import { FiDollarSign, FiRefreshCw, FiArrowUpRight, FiArrowDownLeft, FiLogOut, FiSend, FiPlus, FiTrendingUp, FiEye, FiEyeOff, FiX, FiTrash2, FiCheckSquare, FiEdit, FiCreditCard, FiMoreVertical, FiArrowLeft, FiGrid, FiUser, FiList, FiHelpCircle, FiShield, FiFileText, FiPlusCircle, FiBell, FiDownload } from 'react-icons/fi';
+import { FiCopy } from 'react-icons/fi';
+import { useNavigate } from 'react-router-dom';
+import { initMercadoPago, Wallet as MercadoPagoWallet } from '@mercadopago/sdk-react';
+import api from '../api/axiosClient';
+import Notificaciones from '../components/Notificaciones';
+import * as XLSX from 'xlsx';
+import './Wallet/Wallet.css';
+
+const mercadoPagoPublicKey = import.meta.env.VITE_MP_PUBLIC_KEY || 'APP_USR-37512469-6774-4d3b-abb8-df8afbba8215';
+if (mercadoPagoPublicKey) initMercadoPago(mercadoPagoPublicKey);
+
+function Modal({ open, onClose, children }) {
+  if (!open) return null;
+  return (
+    <div style={{
+      position: 'fixed',
+      top: 0,
+      left: 0,
+      width: '100vw',
+      height: '100vh',
+      background: 'rgba(0,0,0,0.45)',
+      zIndex: 9999,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+    }}>
+      <div style={{
+        background: '#fff',
+        borderRadius: 16,
+        boxShadow: '0 4px 32px rgba(0,0,0,0.18)',
+        minWidth: 320,
+        maxWidth: 520,
+        width: '90%',
+        padding: '2rem 1.5rem 1.5rem 1.5rem',
+        position: 'relative',
+        maxHeight: '90vh',
+        overflowY: 'auto',
+      }}>
+        <button onClick={onClose} style={{
+          position: 'absolute',
+          top: 12,
+          right: 16,
+          background: 'none',
+          border: 'none',
+          fontSize: 22,
+          color: '#333',
+          cursor: 'pointer',
+        }} aria-label="Cerrar">
+          <FiX />
+        </button>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export default function Wallet() {
+  const [movimientos, setMovimientos] = useState([]);
+  const [selectMovMode, setSelectMovMode] = useState(false);
+  const [selectedMovIds, setSelectedMovIds] = useState([]);
+  const [showConfirmDeleteMovs, setShowConfirmDeleteMovs] = useState(false);
+
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [showMobileNotificaciones, setShowMobileNotificaciones] = useState(false);
+  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+
+  const [showCuponAcreditadoModal, setShowCuponAcreditadoModal] = useState(false);
+  const [cuponAcreditadoData, setCuponAcreditadoData] = useState(null);
+  const [deleteMovsMode, setDeleteMovsMode] = useState(null); // 'selected' | 'all'
+  const [selectRetPaidMode, setSelectRetPaidMode] = useState(false);
+  const [selectedRetPaidIds, setSelectedRetPaidIds] = useState([]);
+  const [showConfirmDeleteRetPaid, setShowConfirmDeleteRetPaid] = useState(false);
+  const [deleteRetPaidMode, setDeleteRetPaidMode] = useState(null); // 'selected' | 'all'
+  const [loading, setLoading] = useState(true);
+  const [balance, setBalance] = useState(0);
+  const [userData, setUserData] = useState({});
+  const [showRetiroForm, setShowRetiroForm] = useState(false);
+  const [showRetiroFormOtroCbu, setShowRetiroFormOtroCbu] = useState(false);
+  const [montoRetiro, setMontoRetiro] = useState('');
+  const [cbuRetiro, setCbuRetiro] = useState('');
+  const [retiros, setRetiros] = useState([]);
+  const [loadingRetiro, setLoadingRetiro] = useState(false);
+  const [errorRetiro, setErrorRetiro] = useState('');
+  const [successRetiro, setSuccessRetiro] = useState('');
+  const [showRetiroTokenModal, setShowRetiroTokenModal] = useState(false);
+  const [retiroToken, setRetiroToken] = useState('');
+  const [retiroTokenRetiroId, setRetiroTokenRetiroId] = useState(null);
+  const [loadingRetiroToken, setLoadingRetiroToken] = useState(false);
+  const [errorRetiroToken, setErrorRetiroToken] = useState('');
+  const [successRetiroToken, setSuccessRetiroToken] = useState('');
+  const [profileImage, setProfileImage] = useState('');
+  const [showPerfilInfoModal, setShowPerfilInfoModal] = useState(false);
+  const [showCalculadora, setShowCalculadora] = useState(false);
+  const [showBalance, setShowBalance] = useState(true);
+  const [showLiquidacion, setShowLiquidacion] = useState(true);
+  const [montoCobranza, setMontoCobranza] = useState('');
+  const [cuotas, setCuotas] = useState('1');
+  const [financingPlans, setFinancingPlans] = useState(null);
+  
+  // New state for commerce income form
+  const [showIngresoComercioForm, setShowIngresoComercioForm] = useState(false);
+  const [comercioCuit, setComercioCuit] = useState('');
+  const [comercioRazonSocial, setComercioRazonSocial] = useState('');
+  const [comercioVerificationCode, setComercioVerificationCode] = useState('');
+  const [enviandoCodigo, setEnviandoCodigo] = useState(false);
+  const [codigoEnviado, setCodigoEnviado] = useState(false);
+  const [mostrarDetalle, setMostrarDetalle] = useState(false);
+  const [financingStatus, setFinancingStatus] = useState({ editing: false });
+  const [showEditPerfil, setShowEditPerfil] = useState(false);
+  const [editAlias, setEditAlias] = useState('');
+  const [editEdad, setEditEdad] = useState('');
+  const [editDireccion, setEditDireccion] = useState('');
+  const [editUbicacion, setEditUbicacion] = useState('');
+  const [editSexo, setEditSexo] = useState('');
+  const [loadingPerfil, setLoadingPerfil] = useState(false);
+  const [errorPerfil, setErrorPerfil] = useState('');
+  const [successPerfil, setSuccessPerfil] = useState('');
+  const [refreshPerfilLoading, setRefreshPerfilLoading] = useState(false);
+  const [showIngresoForm, setShowIngresoForm] = useState(false);
+  const [montoIngreso, setMontoIngreso] = useState('');
+  const [loadingIngreso, setLoadingIngreso] = useState(false);
+  const [errorIngreso, setErrorIngreso] = useState('');
+  const [successIngreso, setSuccessIngreso] = useState('');
+  const [razonSocialComercio, setRazonSocialComercio] = useState('');
+  const [codigoVerificacion, setCodigoVerificacion] = useState('');
+  const [compartirDatos, setCompartirDatos] = useState(false);
+  const [shareMessage, setShareMessage] = useState('');
+  const [showFluxPos, setShowFluxPos] = useState(false);
+  const [fluxPosMonto, setFluxPosMonto] = useState('');
+  const [fluxPosNote, setFluxPosNote] = useState('');
+  const [fluxPosCheckoutUrl, setFluxPosCheckoutUrl] = useState('');
+  const [fluxPosPreferenceId, setFluxPosPreferenceId] = useState('');
+  const [loadingFluxPos, setLoadingFluxPos] = useState(false);
+  const [errorFluxPos, setErrorFluxPos] = useState('');
+  const navigate = useNavigate();
+
+  // Obtener CUIT desde token
+  const getCuitFromToken = () => {
+    const token = sessionStorage.getItem('token');
+    if (!token) return null;
+    try {
+      const decoded = JSON.parse(atob(token.split('.')[1]));
+      return decoded.cuit;
+    } catch {
+      return null;
+    }
+  };
+
+  const downloadRetiroComprobante = async (retiroId) => {
+    try {
+      if (!retiroId) return;
+      const res = await api.get(`/retiros/comprobante-pdf/${retiroId}`, { responseType: 'blob' });
+      const blob = new Blob([res.data], { type: res.headers?.['content-type'] || 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+
+      let filename = `comprobante-retiro-${retiroId}.pdf`;
+      const disposition = res.headers?.['content-disposition'] || res.headers?.['Content-Disposition'];
+      if (disposition) {
+        const match = String(disposition).match(/filename="?([^";]+)"?/i);
+        if (match && match[1]) filename = match[1];
+      }
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (e) {
+      const msg = e?.response?.data?.msg || e?.message || 'Error descargando comprobante';
+      setErrorRetiro(String(msg));
+    }
+  };
+
+  const [userCuit, setUserCuit] = useState(getCuitFromToken());
+  const [liquidacionTotal, setLiquidacionTotal] = useState(null);
+  const initialFetchDone = useRef(false);
+  const tokenPollRef = useRef(null);
+  const fetchDataInFlight = useRef(false);
+  const notifCountInFlight = useRef(false);
+
+  const fetchUnreadNotifCount = async () => {
+    if (!userCuit) return;
+    if (notifCountInFlight.current) return;
+    notifCountInFlight.current = true;
+    try {
+      const response = await api.get(`/notificaciones/${userCuit}`);
+      if (response.data?.ok && Array.isArray(response.data?.data)) {
+        const count = response.data.data.filter(n => !n.leida).length;
+        setUnreadNotifCount(count);
+      }
+    } catch (e) {
+      // noop
+    } finally {
+      notifCountInFlight.current = false;
+    }
+  };
+
+  useEffect(() => {
+    if (!userCuit) return;
+    fetchUnreadNotifCount();
+    const interval = setInterval(fetchUnreadNotifCount, 10000);
+
+    const handleFocus = () => fetchUnreadNotifCount();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') fetchUnreadNotifCount();
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [userCuit]);
+
+  useEffect(() => {
+    if (showMobileMenu || showMobileNotificaciones) fetchUnreadNotifCount();
+  }, [showMobileMenu, showMobileNotificaciones]);
+
+  useEffect(() => {
+    if (!showRetiroForm) return;
+    const normalized = String(userData?.cbu_registro ?? '').replace(/\D/g, '');
+    if (normalized) {
+      setCbuRetiro(normalized);
+    }
+  }, [showRetiroForm, userData?.cbu_registro]);
+
+  const openRetiroFormOtroCbu = () => {
+    const normalized = String(userData?.cbu_registro ?? '').replace(/\D/g, '');
+    setErrorRetiro('');
+    setSuccessRetiro('');
+    setShowRetiroForm(false);
+    setShowRetiroFormOtroCbu(true);
+    if (normalized) setCbuRetiro(normalized);
+  };
+
+  const fetchUserMe = async () => {
+    try {
+      const res = await api.get('/auth/me');
+      if (res.data?.data) {
+        const nombre = res.data.data.nombre || '';
+        const firstName = nombre.split(' ')[0] || '';
+        // store first name in userData for greetings
+        setUserData(prev => ({ ...prev, firstName }));
+      }
+    } catch (err) {
+     // console.log('No se pudo obtener nombre de usuario:', err?.response?.data || err.message);
+    }
+  };
+
+  const fetchPerfilCliente = async (currentCuit) => {
+    try {
+      const clientRes = await api.get('/clientes/perfil/actual');
+      if (clientRes.data.data) {
+        setUserData(clientRes.data.data);
+        if (typeof clientRes.data.data.saldo !== 'undefined') {
+          setBalance(Number(clientRes.data.data.saldo || 0));
+        }
+        // Actualizar liquidación diaria desde el perfil del cliente
+        if (typeof clientRes.data.data.liquidacion_diaria !== 'undefined') {
+          setLiquidacionTotal(Number(clientRes.data.data.liquidacion_diaria || 0));
+        }
+        // Cargar foto de localStorage si existe
+        const savedImage = localStorage.getItem(`profile_${currentCuit || userCuit}`);
+        if (savedImage) setProfileImage(savedImage);
+      }
+    } catch (err) {
+      // console.log('No se pudieron cargar datos del cliente', err);
+    }
+  };
+
+  const fetchData = async () => {
+    if (fetchDataInFlight.current) return;
+    fetchDataInFlight.current = true;
+    try {
+      setLoading(true);
+      const token = sessionStorage.getItem('token');
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      // actualizar userCuit desde el token actual
+      const currentCuit = getCuitFromToken();
+      if (currentCuit && currentCuit !== userCuit) setUserCuit(currentCuit);
+
+      // Obtener datos del cliente (con CBU, alias, saldo, liquidacion_diaria)
+      await fetchPerfilCliente(currentCuit || userCuit);
+
+      // Movimientos
+      const movRes = await api.get(`/transacciones?cuit=${encodeURIComponent(currentCuit || userCuit || '')}`);
+      const movs = movRes.data.data || [];
+      // Obtener cupones por separado
+      let cupones = [];
+      try {
+        const cupRes = await api.get(`/transacciones?tipo_movimiento=CUPON&cuit=${encodeURIComponent(currentCuit || userCuit || '')}`);
+        cupones = cupRes.data.data || [];
+      } catch (e) {
+        cupones = [];
+      }
+      // Normalizar movimientos
+      const normalizedMovs = movs.map(m => ({
+        ...m,
+        _source: 'transaccion',
+        estado: String(m?.estado ?? '').trim().toUpperCase(),
+      }));
+      // Normalizar cupones y agregar al array de movimientos si no están
+      const normalizedCupones = cupones.map(c => ({
+        ...c,
+        _source: 'cupon',
+        estado: String(c?.estado ?? '').trim().toUpperCase(),
+        tipo_movimiento: 'CUPON',
+      }));
+      // Evitar duplicados por id
+      const allMovimientos = [...normalizedMovs];
+      normalizedCupones.forEach(c => {
+        if (!allMovimientos.some(m => m.id === c.id)) {
+          allMovimientos.push(c);
+        }
+      });
+      setMovimientos(allMovimientos);
+
+      // Retiros
+      const retRes = await api.get(`/retiros/historico/${encodeURIComponent(currentCuit || userCuit || '')}`);
+      const rawRetiros = retRes.data.data || [];
+      const normalizedRetiros = rawRetiros.map(r => ({
+        ...r,
+        estado: String(r?.estado ?? '').trim().toUpperCase(),
+        _source: 'retiro',
+      }));
+      setRetiros(normalizedRetiros);
+
+      setUserData(prev => ({ ...prev, cuit: currentCuit || userCuit }));
+    } catch (error) {
+      console.error('Error fetching data:', error);
+      if (error.response?.status === 401) {
+        localStorage.removeItem('token');
+        sessionStorage.removeItem('token');
+        navigate('/login');
+      } else if (error.response?.status === 429) {
+        // Mostrar mensaje amigable antes de cerrar sesión
+        alert('Has realizado demasiadas solicitudes en poco tiempo. Por favor, vuelve a intentarlo en unos minutos. Tu sesión se cerrará por seguridad.');
+        localStorage.removeItem('token');
+        sessionStorage.removeItem('token');
+        navigate('/login');
+      }
+    } finally {
+      setLoading(false);
+      fetchDataInFlight.current = false;
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+    fetchUserMe();
+    initialFetchDone.current = true;
+  }, []);
+
+  // Si la página se carga sin token (redirigida al login) y luego el usuario
+  // inicia sesión en la misma pestaña, muchos flujos no disparan un evento
+  // que vuelva a montar este componente. Hacemos un sondeo corto del token
+  // en sessionStorage y forzamos la recarga de datos cuando aparece.
+  useEffect(() => {
+    if (sessionStorage.getItem('token')) return; // ya hay token
+    tokenPollRef.current = setInterval(() => {
+      const tk = sessionStorage.getItem('token');
+      if (tk) {
+        clearInterval(tokenPollRef.current);
+        tokenPollRef.current = null;
+        const cuit = getCuitFromToken();
+        if (cuit) setUserCuit(cuit);
+        // forzar recarga
+        fetchData();
+        fetchUserMe();
+      }
+    }, 500);
+
+    return () => {
+      if (tokenPollRef.current) {
+        clearInterval(tokenPollRef.current);
+        tokenPollRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!userCuit) return;
+    if (!initialFetchDone.current) return;
+    // Cuando el CUIT cambia (por login), recargar datos
+    fetchData();
+  }, [userCuit]);
+
+  useEffect(() => {
+    if (!showPerfilInfoModal && !showEditPerfil) return;
+    fetchPerfilCliente(userCuit);
+  }, [showPerfilInfoModal, showEditPerfil, userCuit]);
+
+  useEffect(() => {
+    if (!showPerfilInfoModal) return;
+    const interval = setInterval(() => {
+      fetchPerfilCliente(userCuit);
+    }, 15000);
+    return () => clearInterval(interval);
+  }, [showPerfilInfoModal, userCuit]);
+
+  const refreshPerfilCliente = async () => {
+    setRefreshPerfilLoading(true);
+    await fetchPerfilCliente(userCuit);
+    setRefreshPerfilLoading(false);
+  };
+
+  useEffect(() => {
+    if (!showCalculadora) return;
+    let mounted = true;
+
+    const loadPlansAndStatus = async () => {
+      try {
+        const normalizeCuit = (value) => String(value ?? '').replace(/[^0-9]/g, '');
+        const qcuit = normalizeCuit(userCuit);
+        const [plansRes, statusRes] = await Promise.all([
+          api.get('/config/financing-plans'),
+          api.get(`/config/financing-status${qcuit ? `?cuit=${qcuit}` : ''}`),
+        ]);
+
+        const plans = Array.isArray(plansRes.data?.data?.plans) ? plansRes.data.data.plans : [];
+        const MAX_CUOTAS = 24;
+        const normalized = plans
+          .map(p => ({
+            cuotas: Number(p?.cuotas),
+            ctf_pct: Number(p?.ctf_pct),
+            enabled: p?.enabled === false || p?.enabled === 0 ? 0 : 1,
+          }))
+          .filter(p =>
+            Number.isFinite(p.cuotas) &&
+            p.cuotas > 0 &&
+            p.cuotas <= MAX_CUOTAS &&
+            Number.isFinite(p.ctf_pct) &&
+            p.ctf_pct >= 0
+          );
+
+        const editing = Boolean(statusRes.data?.data?.editing);
+
+        if (!mounted) return;
+        setFinancingPlans(normalized);
+        setFinancingStatus({ editing });
+
+        const enabledCuotas = normalized
+          .filter(p => Number(p.enabled) === 1)
+          .map(p => String(p.cuotas));
+        const cuotasOptions = enabledCuotas.length > 0 ? enabledCuotas : ['1', '3', '6', '12'];
+        if (!cuotasOptions.includes(String(cuotas))) {
+          setCuotas(cuotasOptions.sort((a, b) => Number(a) - Number(b))[0]);
+        }
+      } catch (e) {
+        if (!mounted) return;
+        setFinancingPlans(null);
+        setFinancingStatus({ editing: false });
+      }
+    };
+
+    loadPlansAndStatus();
+    const interval = setInterval(loadPlansAndStatus, 2000);
+    return () => {
+      mounted = false;
+      clearInterval(interval);
+    };
+  }, [showCalculadora]);
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('es-AR', {
+      style: 'currency',
+      currency: 'ARS',
+      minimumFractionDigits: 2
+    }).format(amount);
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return '-';
+    return new Date(dateString).toLocaleDateString('es-AR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const getRetiroRejectedAt = (retiro) => {
+    return (
+      retiro?.rechazado_at ||
+      retiro?.rejected_at ||
+      retiro?.fecha_rechazo ||
+      retiro?.updated_at ||
+      retiro?.created_at ||
+      null
+    );
+  };
+
+  const getRetiroMotivo = (retiro) => {
+    return (
+      retiro?.motivo_rechazo ||
+      retiro?.motivoRechazo ||
+      retiro?.motivo ||
+      retiro?.reason ||
+      retiro?.observacion ||
+      retiro?.observaciones ||
+      ''
+    );
+  };
+
+  const getMovimientoMotivo = (mov) => {
+    return (
+      mov?.motivo_rechazo ||
+      mov?.motivoRechazo ||
+      mov?.motivo ||
+      mov?.reason ||
+      mov?.observacion ||
+      mov?.observaciones ||
+      mov?.detalle_rechazo ||
+      mov?.descripcion_rechazo ||
+      ''
+    );
+  };
+
+  const getRetiroEventAt = (retiro) => {
+    if (!retiro) return null;
+    if (['RECHAZADO', 'RECHAZADA', 'REJECTED', 'DENEGADO', 'DENEGADA'].includes(String(retiro?.estado ?? '').toUpperCase())) {
+      return getRetiroRejectedAt(retiro);
+    }
+    return (
+      retiro?.pagado_at ||
+      retiro?.approved_at ||
+      retiro?.aprobado_at ||
+      retiro?.solicitado_at ||
+      retiro?.created_at ||
+      retiro?.updated_at ||
+      null
+    );
+  };
+
+  const getDisplayName = () => {
+    return (userData.firstName) || (userData.nombre) || (userData.razon_social) || 'Cliente';
+  };
+
+  const getInitial = () => {
+    const name = getDisplayName();
+    return name && name.length ? name.charAt(0).toUpperCase() : '';
+  };
+
+  // Suma total de los netos liquidados en cupones (APROBADO / PAGADO)
+  const computedLiquidacion = useMemo(() => {
+    if (!Array.isArray(movimientos)) return 0;
+    
+    const cupones = movimientos.filter(m => String(m.tipo_movimiento || '').toUpperCase() === 'CUPON' && String(m.estado || '').toUpperCase() !== 'ELIMINADO');
+    const cuponesAprobados = cupones.filter(m => ['APROBADO', 'PAGADO'].includes(String(m.estado || '').toUpperCase()));
+    const total = cuponesAprobados.reduce((s, m) => s + (Number(m.neto) || 0), 0);
+    
+    console.log('DEBUG - Liquidación:');
+    console.log('- Total movimientos:', movimientos.length);
+    console.log('- Cupones encontrados:', cupones.length);
+    console.log('- Cupones aprobados/pagados:', cuponesAprobados.length);
+    console.log('- Suma total (VALOR LIQUIDADO):', total);
+    console.log('- Cupones aprobados (neto = valor liquidado):', cuponesAprobados.map(c => ({ 
+      id: c.id, 
+      montoBruto: c.montoBruto, 
+      neto: c.neto, 
+      estado: c.estado 
+    })));
+    
+    return total;
+  }, [movimientos]);
+
+  const displayedLiquidacion = computedLiquidacion;
+
+  const handleRefresh = () => fetchData();
+  const handleLogout = () => { sessionStorage.removeItem('token'); navigate('/login'); };
+
+  const copyToClipboard = async (text) => {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(String(text));
+    } catch (e) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = String(text);
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e2) {
+        console.error('No se pudo copiar al portapapeles', e2);
+      }
+    }
+  };
+
+  const getFluxPosPayload = () => {
+    const amount = Number(fluxPosMonto || 0);
+    const ts = Date.now();
+    const base = {
+      app: 'FluxPOS',
+      cuit: userCuit,
+      amount: isFinite(amount) ? amount : 0,
+      note: (fluxPosNote || '').slice(0, 120),
+      ts,
+    };
+    return JSON.stringify(base);
+  };
+//ENLACE DE REDIRECCION QR
+  const getFluxPosRedirectUrl = () => {
+    const url = fluxPosCheckoutUrl || import.meta.env.VITE_URL_PAGO;
+    return url;
+  };
+
+  const getFluxPosQrUrl = () => {
+    const payload = getFluxPosRedirectUrl();
+    const size = 210;
+    return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(payload)}`;
+  };
+
+  const createFluxPosPreference = async () => {
+    setErrorFluxPos('');
+    setLoadingFluxPos(true);
+    try {
+      const amount = Number(fluxPosMonto);
+      const safeAmount = Number.isFinite(amount) && amount > 0 ? amount : 1;
+      const res = await api.post('/mercadopago/preference', {
+        title: 'Cobro FluxPOS',
+        amount: safeAmount,
+      });
+      const preferenceId = res.data?.preference_id || res.data?.data?.id || res.data?.id;
+      const initPoint =
+        res.data?.preference_url ||
+        res.data?.data?.init_point ||
+        res.data?.data?.sandbox_init_point ||
+        res.data?.init_point ||
+        res.data?.sandbox_init_point;
+
+      if (!preferenceId) throw new Error('No se recibió preferenceId');
+      if (!initPoint) throw new Error('No se recibió init_point');
+
+      setFluxPosPreferenceId(preferenceId);
+      setFluxPosCheckoutUrl(initPoint);
+    } catch (e) {
+      const msg = e?.response?.data?.msg || e?.message || 'Error generando link de pago';
+      setErrorFluxPos(String(msg));
+      setFluxPosCheckoutUrl('');
+      setFluxPosPreferenceId('');
+    } finally {
+      setLoadingFluxPos(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!showFluxPos) return;
+    createFluxPosPreference();
+  }, [showFluxPos]);
+ 
+  const toggleMovSelection = (id) => {
+    setSelectedMovIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
+  };
+
+  const exitMovSelectionMode = () => {
+    setSelectMovMode(false);
+    setSelectedMovIds([]);
+  };
+
+  const toggleRetPaidSelection = (id) => {
+    setSelectedRetPaidIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
+  };
+
+  const exitRetPaidSelectionMode = () => {
+    setSelectRetPaidMode(false);
+    setSelectedRetPaidIds([]);
+  };
+
+  const requestDeleteSelectedRetPaid = () => {
+    if (selectedRetPaidIds.length === 0) return;
+    setDeleteRetPaidMode('selected');
+    setShowConfirmDeleteRetPaid(true);
+  };
+
+  const requestDeleteAllRetPaid = () => {
+    setDeleteRetPaidMode('all');
+    setShowConfirmDeleteRetPaid(true);
+  };
+
+  const confirmDeleteRetPaid = async () => {
+    try {
+      if (deleteRetPaidMode === 'selected') {
+        await api.post('/retiros/ocultar', { ids: selectedRetPaidIds });
+      } else if (deleteRetPaidMode === 'all') {
+        await api.post('/retiros/ocultar-todo');
+      }
+      setShowConfirmDeleteRetPaid(false);
+      setDeleteRetPaidMode(null);
+      exitRetPaidSelectionMode();
+      fetchData();
+    } catch (e) {
+      setShowConfirmDeleteRetPaid(false);
+      setDeleteRetPaidMode(null);
+    }
+  };
+
+  const requestDeleteSelectedMovs = () => {
+    if (selectedMovIds.length === 0) return;
+    setDeleteMovsMode('selected');
+    setShowConfirmDeleteMovs(true);
+  };
+
+  const requestDeleteAllMovs = () => {
+    setDeleteMovsMode('all');
+    setShowConfirmDeleteMovs(true);
+  };
+
+  const confirmDeleteMovs = async () => {
+    try {
+      if (deleteMovsMode === 'selected') {
+        await api.post('/transacciones/ocultar', { ids: selectedMovIds });
+      } else if (deleteMovsMode === 'all') {
+        await api.post('/transacciones/ocultar-todo');
+      }
+      setShowConfirmDeleteMovs(false);
+      setDeleteMovsMode(null);
+      exitMovSelectionMode();
+      fetchData();
+    } catch (e) {
+      setShowConfirmDeleteMovs(false);
+      setDeleteMovsMode(null);
+    }
+  };
+
+  const handleProfileImageUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const imageData = event.target?.result;
+        setProfileImage(imageData);
+        localStorage.setItem(`profile_${userCuit}`, imageData);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSolicitarRetiro = async (e, allowOtroCbu = false) => {
+    e.preventDefault();
+    setErrorRetiro('');
+    setSuccessRetiro('');
+    setLoadingRetiro(true);
+
+    try {
+      const monto = parseFloat(montoRetiro);
+      if (!monto || monto <= 0) throw new Error('Ingrese un monto válido');
+      
+      // Validar que el monto no exceda la liquidación diaria disponible
+      const liquidacionDisponible = showLiquidacion ? displayedLiquidacion : 0;
+      if (monto > liquidacionDisponible) {
+        throw new Error(`El monto no puede superar la liquidación diaria disponible: ${formatCurrency(liquidacionDisponible)}`);
+      }
+      
+      if (!cbuRetiro || cbuRetiro.length < 22) throw new Error('Ingrese un CBU válido');
+      const perfilCbu = String(userData?.cbu_registro ?? '').replace(/\D/g, '');
+      if (!allowOtroCbu && perfilCbu && cbuRetiro !== perfilCbu) {
+        throw new Error('El CBU ingresado no coincide con el registrado en tu perfil');
+      }
+
+      const res = await api.post('/retiros/solicitar', { cuit: userCuit, monto, cbu: cbuRetiro });
+
+      if (res?.data?.requires_token) {
+        setRetiroTokenRetiroId(res?.data?.id || null);
+        setRetiroToken('');
+        setErrorRetiroToken('');
+        setSuccessRetiroToken(res?.data?.msg || 'Te enviamos un código a tu correo para autorizar el retiro.');
+        setShowRetiroForm(false);
+        setShowRetiroFormOtroCbu(false);
+        setShowRetiroTokenModal(true);
+        return;
+      }
+
+      setSuccessRetiro(res?.data?.msg || 'Retiro solicitado correctamente');
+      setMontoRetiro('');
+      setCbuRetiro('');
+      setShowRetiroForm(false);
+      setShowRetiroFormOtroCbu(false);
+      setTimeout(fetchData, 1000);
+    } catch (error) {
+      setErrorRetiro(error.response?.data?.msg || error.message);
+    } finally {
+      setLoadingRetiro(false);
+    }
+  };
+
+  const handleConfirmarRetiroToken = async (e) => {
+    e.preventDefault();
+    setErrorRetiroToken('');
+    setSuccessRetiroToken('');
+
+    try {
+      if (!retiroTokenRetiroId) throw new Error('No se encontró el retiro a confirmar');
+      const tokenClean = String(retiroToken || '').trim();
+      if (!tokenClean) throw new Error('Ingrese el token');
+
+      setLoadingRetiroToken(true);
+
+      const res = await api.post('/retiros/confirmar-token', {
+        id: retiroTokenRetiroId,
+        token: tokenClean,
+      });
+
+      setSuccessRetiroToken(res?.data?.msg || 'Retiro confirmado');
+      setShowRetiroTokenModal(false);
+      setRetiroTokenRetiroId(null);
+      setRetiroToken('');
+      setMontoRetiro('');
+      setCbuRetiro('');
+      setTimeout(fetchData, 800);
+    } catch (error) {
+      setErrorRetiroToken(error.response?.data?.msg || error.message);
+    } finally {
+      setLoadingRetiroToken(false);
+    }
+  };
+
+  const handleActualizarPerfil = async (e) => {
+    e.preventDefault();
+    setErrorPerfil('');
+    setSuccessPerfil('');
+    setLoadingPerfil(true);
+
+    try {
+      if (!editAlias && !editEdad && !editDireccion && !editUbicacion && !editSexo) {
+        throw new Error('Ingrese al menos un campo para actualizar');
+      }
+
+      const payload = {};
+      if (editAlias) payload.alias = editAlias;
+      if (editEdad) payload.edad = parseInt(editEdad);
+      if (editDireccion) payload.direccion = editDireccion;
+      if (editUbicacion) payload.ubicacion = editUbicacion;
+      if (editSexo) payload.sexo = editSexo;
+
+      await api.put('/clientes/perfil/actual', payload);
+
+      setSuccessPerfil('Perfil actualizado exitosamente');
+      setEditAlias('');
+      setEditEdad('');
+      setEditDireccion('');
+      setEditUbicacion('');
+      setEditSexo('');
+      setShowEditPerfil(false);
+      setTimeout(fetchData, 1000);
+    } catch (error) {
+      setErrorPerfil(error.response?.data?.msg || error.message);
+    } finally {
+      setLoadingPerfil(false);
+    }
+  };
+
+  const handleIngresoMonto = async (e) => {
+    e.preventDefault();
+    setErrorIngreso('');
+    setSuccessIngreso('');
+    setLoadingIngreso(true);
+
+    try {
+      const monto = parseFloat(montoIngreso);
+      if (!monto || monto <= 0) {
+        throw new Error('Ingrese un monto válido mayor a 0');
+      }
+
+      // Validaciones adicionales para los nuevos campos
+      if (!String(userCuit || '').trim()) throw new Error('CUIT no disponible');
+      if (!String(razonSocialComercio || '').trim()) throw new Error('Ingrese la razón social del comercio');
+      if (!String(codigoVerificacion || '').trim()) throw new Error('Ingrese el código de verificación');
+      if (!compartirDatos) throw new Error('Debe autorizar compartir los datos');
+
+      const response = await api.post('/transacciones/ingresar-dinero', { 
+        cuit: userCuit, 
+        monto,
+        razon_social_comercio: razonSocialComercio,
+        codigo_verificacion: codigoVerificacion,
+        compartir_datos: compartirDatos
+      });
+
+      setSuccessIngreso('Dinero ingresado: --');
+      setMontoIngreso('');
+      setRazonSocialComercio('');
+      setCodigoVerificacion('');
+      setCompartirDatos(false);
+      setShowIngresoForm(false);
+      
+      // Forzar recarga inmediata de datos
+      setTimeout(() => {
+        fetchData();
+      }, 300);
+    } catch (error) {
+      console.error('[INGRESO] Error:', error);
+      setErrorIngreso(error.response?.data?.msg || error.message);
+    } finally {
+      setLoadingIngreso(false);
+    }
+  };
+
+  const handleShareDatos = async () => {
+    try {
+      const payload = `CUIT: ${userCuit || '-'}\nRazón social: ${razonSocialComercio || userData?.nombre || '-'} `;
+      await navigator.clipboard.writeText(payload);
+      setShareMessage('Datos copiados al portapapeles');
+      setTimeout(() => setShareMessage(''), 2500);
+    } catch (e) {
+      setShareMessage('No se pudo copiar');
+      setTimeout(() => setShareMessage(''), 2500);
+    }
+  };
+
+  const handleEnviarCodigo = async () => {
+    setEnviandoCodigo(true);
+    setErrorIngreso('');
+    
+    
+    // Check if email exists
+    if (!userData?.email) {
+      setErrorIngreso('No se encontró el email del usuario');
+      setEnviandoCodigo(false);
+      return;
+    }
+    
+    console.log('Enviando código a:', userData.email);
+    try {
+      await api.post('/auth/enviar-codigo-verificacion', { email: userData.email });
+      setCodigoEnviado(true);
+      setSuccessIngreso('Código de verificación enviado a tu correo');
+      setTimeout(() => setSuccessIngreso(''), 5000);
+    } catch (error) {
+      console.error('Error enviando código:', error.response?.data);
+      setErrorIngreso(error.response?.data?.msg || 'Error al enviar código de verificación');
+    } finally {
+      setEnviandoCodigo(false);
+    }
+  };
+
+  const handleCuponChange = (e) => {
+    const { name, value } = e.target;
+    setCuponForm(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleCuotasChange = (e) => {
+    setCuotas(e.target.value);
+  };
+
+  const calcularCobranza = () => {
+    const monto = parseFloat(montoCobranza);
+    if (!monto || monto <= 0) return null;
+
+    const cantidadCuotas = parseInt(cuotas);
+
+    const defaultCtfPorcentajes = {
+      1: 17.85,
+      3: 42.19,
+      6: 60.28,
+      12: 108.69
+    };
+
+    const ctfFromPlans = Array.isArray(financingPlans)
+      ? (financingPlans.find(p => Number(p.cuotas) === Number(cantidadCuotas) && Number(p.enabled) === 1)?.ctf_pct)
+      : undefined;
+
+    const ctf = Number.isFinite(Number(ctfFromPlans)) ? Number(ctfFromPlans) : (defaultCtfPorcentajes[cantidadCuotas] || 0);
+    const montoConInteres = monto * (1 + (ctf / 100));
+    const precioPorCuota = montoConInteres / cantidadCuotas;
+
+    return {
+      cantidadCuotas,
+      ctf: ctf.toFixed(2),
+      precioPorCuota: precioPorCuota.toFixed(2),
+      totalADicar: montoConInteres.toFixed(2)
+    };
+  };
+
+  const getEstadoColor = (estado) => {
+    switch (estado) {
+      case 'PENDIENTE': return 'status-pending';
+      case 'APROBADO':
+      case 'PAGADO': return 'status-approved';
+      case 'RECHAZADO': return 'status-rejected';
+      default: return 'status-default';
+    }
+  };
+
+  const getTipoMovimiento = (tipo) => {
+    const tipos = {
+      'CUPON': '📊 Cupón Acreditado',
+      'AJUSTE_NEGATIVO': '⚠️ Ajuste',
+      'PAGO_RETIRO': '💸 Retiro',
+      'ACREDITACION': '✅ Acreditación'
+    };
+    return tipos[tipo] || tipo;
+  };
+
+  const openCuponAcreditadoModal = (mov) => {
+    setCuponAcreditadoData(mov || null);
+    setShowCuponAcreditadoModal(true);
+  };
+
+  const closeCuponAcreditadoModal = () => {
+    setShowCuponAcreditadoModal(false);
+    setCuponAcreditadoData(null);
+  };
+
+  const getTransactionIcon = (type) => {
+    return type === 'INGRESO' ? (
+      <FiArrowDownLeft className="transaction-icon income" />
+    ) : (
+      <FiArrowUpRight className="transaction-icon expense" />
+    );
+  };
+
+  // Función para descargar historial completo en Excel
+  const downloadHistorialExcel = async () => {
+    try {
+      // Obtener todos los datos necesarios
+      const getCuitFromToken = () => {
+        try {
+          const token = sessionStorage.getItem('token');
+          if (!token) return null;
+          const payload = JSON.parse(atob(token.split('.')[1]));
+          return payload.cuit || payload.user_cuit || payload.CUIT;
+        } catch (e) {
+          return null;
+        }
+      };
+      
+      const currentCuit = getCuitFromToken();
+      const cuit = currentCuit || userCuit;
+      
+      // Obtener movimientos completos
+      const [movRes, cupRes, retRes] = await Promise.all([
+        api.get(`/transacciones?cuit=${encodeURIComponent(cuit)}&limit=1000`),
+        api.get(`/transacciones?tipo_movimiento=CUPON&cuit=${encodeURIComponent(cuit)}&limit=1000`),
+        api.get(`/retiros/historico/${encodeURIComponent(cuit)}`)
+      ]);
+
+      const movimientos = movRes.data.data || [];
+      const cupones = cupRes.data.data || [];
+      const retiros = retRes.data.data || [];
+
+      // Combinar todos los datos
+      const allData = [];
+
+      // Agregar cupones con detalles completos
+      cupones.forEach(cupon => {
+        const bruto = Number(cupon.montoBruto || cupon.monto_bruto || 0);
+        const neto = Number(cupon.neto || 0);
+        const descuentosSum = Number(cupon.arancel || 0) + Number(cupon.comision || 0) + Number(cupon.ajuste || 0);
+        const descuentos = bruto > 0 ? Math.max(0, bruto - neto) : Math.max(0, descuentosSum);
+        
+        allData.push({
+          'Fecha': cupon.created_at ? new Date(cupon.created_at).toLocaleString('es-AR') : '-',
+          'Tipo': 'CUPÓN',
+          'Estado': String(cupon.estado || '').toUpperCase(),
+          'Código': cupon.codigo_cupon || '-',
+          'Monto Bruto': bruto,
+          'Descuentos': descuentos,
+          'Monto Neto': neto,
+          'Terminal': cupon.terminal_nombre || cupon.terminal || '-',
+          'Sucursal': cupon.sucursal_nombre || cupon.sucursal || '-',
+          'CBU Destino': cupon.cbu_cvu || 'Tu cuenta Flux',
+          'Detalle': cupon.detalle_cupon || cupon.descripcion || '-'
+        });
+      });
+
+      // Agregar retiros
+      retiros.forEach(retiro => {
+        allData.push({
+          'Fecha': retiro.solicitado_at ? new Date(retiro.solicitado_at).toLocaleString('es-AR') : '-',
+          'Tipo': 'RETIRO',
+          'Estado': String(retiro.estado || '').toUpperCase(),
+          'Código': retiro.codigo_retiro || '-',
+          'Monto Bruto': Number(retiro.monto || 0),
+          'Descuentos': 0,
+          'Monto Neto': Number(retiro.monto || 0),
+          'Comercio': userData?.razon_social || '-',
+          'CUIT Comercio': cuit || '-',
+          'CBU Destino': retiro.cbu_destino || '-',
+          'Detalle': `Retiro solicitado${retiro.observaciones ? ' - ' + retiro.observaciones : ''}`
+        });
+      });
+
+      // Agregar otros movimientos
+      movimientos.forEach(mov => {
+        if (mov.tipo_movimiento !== 'CUPON') {
+          allData.push({
+            'Fecha': mov.created_at ? new Date(mov.created_at).toLocaleString('es-AR') : '-',
+            'Tipo': getTipoMovimiento(mov.tipo_movimiento) || mov.tipo_movimiento,
+            'Estado': String(mov.estado || '').toUpperCase(),
+            'Código': mov.codigo || '-',
+            'Monto Bruto': Number(mov.montoBruto || mov.monto_bruto || 0),
+            'Descuentos': Number(mov.arancel || 0) + Number(mov.comision || 0),
+            'Monto Neto': Number(mov.neto || 0),
+            'Comercio': userData?.razon_social || '-',
+            'CUIT Comercio': cuit || '-',
+            'CBU Destino': '-',
+            'Detalle': mov.descripcion || mov.detalle || '-'
+          });
+        }
+      });
+
+      // Ordenar por fecha (más reciente primero)
+      allData.sort((a, b) => new Date(b.Fecha) - new Date(a.Fecha));
+
+      // Crear worksheet
+      const ws = XLSX.utils.json_to_sheet(allData);
+      
+      // Crear workbook
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Historial Completo');
+
+      // Ajustar anchos de columnas
+      const colWidths = [
+        { wch: 20 }, // Fecha
+        { wch: 15 }, // Tipo
+        { wch: 12 }, // Estado
+        { wch: 20 }, // Código
+        { wch: 15 }, // Monto Bruto
+        { wch: 15 }, // Descuentos
+        { wch: 15 }, // Monto Neto
+        { wch: 15 }, // Terminal
+        { wch: 15 }, // Sucursal
+        { wch: 25 }, // CBU Destino
+        { wch: 30 }  // Detalle
+      ];
+      ws['!cols'] = colWidths;
+
+      // Generar nombre de archivo
+      const fileName = `Historial_Flux_${userData?.razon_social || 'Cliente'}_${new Date().toISOString().split('T')[0]}.xlsx`;
+
+      // Descargar archivo
+      XLSX.writeFile(wb, fileName);
+      
+    } catch (error) {
+      console.error('Error al descargar historial en Excel:', error);
+      alert('Error al descargar el historial. Por favor, intente nuevamente.');
+    }
+  };
+
+  // Función para descargar cupón individual en Excel
+  const downloadCuponExcel = (cupon) => {
+    try {
+      // Extraer datos del cupón exactamente como se muestran en el frontend
+      const bruto = Number(cupon.montoBruto || cupon.monto_bruto || 0);
+      const neto = Number(cupon.neto || 0);
+      const descuentosSum = Number(cupon.arancel || 0) + Number(cupon.comision || 0) + Number(cupon.ajuste || 0);
+      const descuentos = bruto > 0 ? Math.max(0, bruto - neto) : Math.max(0, descuentosSum);
+      
+      const estado = String(cupon?.estado ?? '').trim().toUpperCase();
+      const codigo = String(cupon?.codigo_cupon || '').trim();
+      const fechaText = cupon?.created_at ? formatDate(cupon.created_at) : '-';
+      const origenNombre = cupon?.nombre_comercio || cupon?.razon_social || cupon?.comercio || cupon?.origen_nombre || 'NORDATA MEDIOS DIGITALES S.A.S';
+      const origenCuit = cupon?.cuit_comercio || cupon?.origen_cuit || '30-71890890-2';
+      const destinoCuit = cupon?.cuit || userData?.cuit || '20368387062';
+      const destinoCuenta = cupon?.cbu_cvu || 'Tu cuenta Flux';
+      const motivo = cupon?.detalle_cupon || cupon?.descripcion || cupon?.motivo || 'Sin motivo';
+      const terminal = cupon.terminal_nombre || cupon.terminal || '-';
+      const sucursal = cupon.sucursal_nombre || cupon.sucursal || '-';
+      //const terminal = cupon?.terminal || '-';
+      //const sucursal = cupon?.sucursal || '-';
+      
+      // Calcular IVA de comisión Flux
+      const ivaComisionFlux = (cupon?.comision_flux_pct && cupon?.iva_comision_flux_pct && cupon?.comision) 
+        ? (Number(cupon.comision) * (Number(cupon.iva_comision_flux_pct) / 100))
+        : 0;
+      
+      // Crear datos para el Excel con el mismo formato que el frontend
+      const excelData = [
+        // Encabezado principal
+        ['DETALLES DEL CUPÓN'],
+        [],
+        // Montos principales
+        ['MONTO LIQUIDADO', neto],
+        ['DESCUENTOS', `-${descuentos}`],
+        ['MONTO BRUTO', bruto],
+        [],
+        ['ESTADO', `CUPON ${estado}`],
+        ['ID', codigo],
+        ['FECHA', fechaText],
+        [],
+        // Información de la transacción
+        ['TIPO', 'ACREDITACIÓN'],
+        ['MOTIVO', motivo],
+        [],
+        // Información de origen y destino
+        ['ORIGEN', ''],
+        ['Comercio', origenNombre],
+        ['CUIT/CUIT', origenCuit],
+        ['Fecha', fechaText],
+        [],
+        ['DESTINO', ''],
+        ['CUIT/CUIT', destinoCuit],
+        ['CBU/CVU', destinoCuenta],
+        [],
+        // Información de terminal y sucursal
+        ['INFORMACIÓN DE TERMINAL'],
+        ['Terminal', terminal],
+        ['Sucursal', sucursal],
+        [],
+        // Detalles de descuentos (tabla detallada)
+        ['DETALLES DE DESCUENTOS'],
+        [],
+        ['Concepto', 'Monto'],
+        ['Monto bruto', bruto],
+        ['Comisión Flux', cupon?.comision || 0],
+        ['IVA Com Flux', ivaComisionFlux],
+        ['Conciliación Bancaria', cupon?.ajuste || 0],
+        ['Otros', cupon?.arancel || 0],
+        ['Total descuentos', `-${descuentos}`],
+        [],
+        // Resumen final
+        ['MONTO LIQUIDADO FINAL', neto],
+        ['CBU/CVU DESTINO', cupon?.cbu_cvu || '-'],
+        [],
+        // Nota importante
+        ['NOTA: Pago procesado: La acreditación es inmediata, en algunos casos puede demorar hasta 72 hs hábiles bancarias según banco o billetera receptora.']
+      ];
+
+      // Crear worksheet
+      const ws = XLSX.utils.aoa_to_sheet(excelData);
+      
+      // Crear workbook
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Detalles del Cupón');
+
+      // Ajustar anchos de columnas
+      ws['!cols'] = [
+        { wch: 25 }, // Columna 1: Conceptos
+        { wch: 20 }  // Columna 2: Valores
+      ];
+
+      // Generar nombre de archivo
+      const fileName = `Cupon_${codigo}_${origenNombre}_${new Date().toISOString().split('T')[0]}.xlsx`;
+
+      // Descargar archivo
+      XLSX.writeFile(wb, fileName);
+      
+    } catch (error) {
+      console.error('Error al descargar cupón en Excel:', error);
+      alert('Error al descargar el cupón. Por favor, intente nuevamente.');
+    }
+  };
+
+  // =====================
+  // RENDER PRINCIPAL
+  // =====================
+
+  if (loading) {
+    return <div className="wallet-container"><p>Cargando...</p></div>;
+  }
+
+  return (
+    <div className="wallet-container">
+
+      {/* HEADER CON PERFIL */}
+      <div className="wallet-header-profile">
+        <div className="profile-section">
+          <div className="profile-avatar-container">
+            <div className="profile-avatar">
+              {profileImage ? (
+                <img src={profileImage} alt="Perfil" />
+              ) : (
+                <div className="avatar-placeholder">{getInitial()}</div>
+              )}
+              <label className="avatar-upload-btn" title="Cambiar foto de perfil">
+                <FiPlus />
+                <input 
+                  type="file" 
+                  accept="image/*" 
+                  onChange={handleProfileImageUpload}
+                  style={{ display: 'none' }}
+                />
+              </label>
+            </div>
+          </div>
+          
+          <div className="profile-info-section">
+            <div className="profile-greeting">
+              <h1>Hola, <span>{(userData.firstName) || (userData.razon_social || 'Cliente').split(' ')[0]}</span></h1>
+            </div>
+          </div>
+        </div>
+
+        <div className="header-actions">
+          <div className="notificaciones-desktop">
+            <Notificaciones cuit={userCuit} />
+          </div>
+          <button onClick={handleRefresh} className="btn-icon header-action-btn wallet-mobile-refresh-btn" title="Actualizar"><FiRefreshCw /></button>
+
+          <button
+            type="button"
+            className="btn-icon wallet-mobile-menu-btn"
+            title="Menú"
+            onClick={() => setShowMobileMenu(true)}
+          >
+            <FiMoreVertical />
+          </button>
+        </div>
+      </div>
+
+      {showMobileMenu && (
+        <div className="wallet-mobile-menu-overlay" onClick={() => setShowMobileMenu(false)}>
+          <div className="wallet-mobile-drawer" onClick={(e) => e.stopPropagation()}>
+            <div className="wallet-mobile-drawer-header">
+              <button
+                type="button"
+                className="wallet-mobile-drawer-back"
+                onClick={() => setShowMobileMenu(false)}
+                aria-label="Cerrar"
+              >
+                <FiArrowLeft />
+              </button>
+              <div className="wallet-mobile-drawer-user">
+                <div className="wallet-mobile-drawer-name">
+                  {String(userData?.firstName || userData?.razon_social || 'Cliente').toUpperCase()}
+                </div>
+                <div className="wallet-mobile-drawer-role">Cliente</div>
+              </div>
+            </div>
+
+            <div className="wallet-mobile-drawer-section">
+              <div className="wallet-mobile-drawer-section-title">Mi cuenta</div>
+              <div className="wallet-mobile-drawer-card">
+                <button type="button" className="wallet-mobile-drawer-item" onClick={() => setShowMobileMenu(false)}>
+                  <FiGrid /> Dashboard
+                </button>
+                <button
+                  type="button"
+                  className="wallet-mobile-drawer-item"
+                  onClick={() => {
+                    setShowMobileMenu(false);
+                    setShowMobileNotificaciones(true);
+                  }}
+                >
+                  <FiBell />
+                  <span className="wallet-mobile-drawer-item-text">Mis notificaciones</span>
+                  {unreadNotifCount > 0 && (
+                    <span className="wallet-mobile-drawer-badge">{unreadNotifCount > 9 ? '9+' : unreadNotifCount}</span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="wallet-mobile-drawer-item"
+                  onClick={() => {
+                    setShowMobileMenu(false);
+                    setShowPerfilInfoModal(true);
+                  }}
+                >
+                  <FiUser /> Mi perfil
+                </button>
+                {/*<button type="button" className="wallet-mobile-drawer-item" onClick={() => setShowMobileMenu(false)}>
+                  <FiList /> Movimientos
+                </button>*/}
+              </div>
+            </div>
+
+            <div className="wallet-mobile-drawer-section">
+              <div className="wallet-mobile-drawer-section-title">Flux</div>
+              <div className="wallet-mobile-drawer-card">
+                <button
+                  type="button"
+                  className="wallet-mobile-drawer-item"
+                  onClick={() => {
+                    setShowMobileMenu(false);
+                    setShowFluxPos(true);
+                  }}
+                >
+                  <FiCreditCard /> FluxPOS
+                </button>
+                <a 
+                  href="/soporte.html"
+                  type="button" 
+                  className="wallet-mobile-drawer-item" 
+                  onClick={() => {
+                    setShowMobileMenu(false);
+                }}>
+                  <FiHelpCircle /> Soporte
+                </a>
+                <a 
+                  href="/politicas-privacidad.html" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="wallet-mobile-drawer-item"
+                  onClick={() => setShowMobileMenu(false)}
+                >
+                  <FiShield /> Políticas de privacidad
+                </a>
+                <a 
+                  type="button" 
+                  className="wallet-mobile-drawer-item" 
+                  onClick={() => setShowMobileMenu(false)} 
+                  href="/terminos.html" 
+                  >
+                  <FiFileText /> 
+                      Términos y condiciones
+                </a>
+              </div>
+            </div>
+
+            <div className="wallet-mobile-drawer-section">
+              <div className="wallet-mobile-drawer-section-title">Herramientas</div>
+              <div className="wallet-mobile-drawer-card">
+                <button
+                  type="button"
+                  className="wallet-mobile-drawer-item"
+                  onClick={() => {
+                    setShowMobileMenu(false);
+                    setShowCalculadora(true);
+                  }}
+                >
+                  <FiTrendingUp /> Calculadora de ventas
+                </button>
+                <button type="button" className="wallet-mobile-drawer-item" onClick={() => setShowMobileMenu(false)}>
+                  <FiPlusCircle /> Solicitud de rollitos
+                </button>
+              </div>
+            </div>
+
+            <div className="wallet-mobile-drawer-footer">
+              <button type="button" className="wallet-mobile-drawer-logout" onClick={handleLogout}>
+                <FiLogOut /> Cerrar sesión
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <Modal open={showMobileNotificaciones} onClose={() => setShowMobileNotificaciones(false)}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <h3 style={{ margin: 0 }}>Notificaciones</h3>
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <Notificaciones cuit={userCuit} embedded />
+        </div>
+      </Modal>
+
+      <Modal open={showPerfilInfoModal} onClose={() => setShowPerfilInfoModal(false)}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <h3 style={{ margin: 0 }}>Mi perfil</h3>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={refreshPerfilCliente}
+              disabled={refreshPerfilLoading}
+            >
+              {refreshPerfilLoading ? 'Actualizando...' : 'Refrescar'}
+            </button>
+            <button
+              type="button"
+              className="btn-icon"
+              onClick={() => {
+                setShowPerfilInfoModal(false);
+                setShowEditPerfil(true);
+              }}
+              title="Editar perfil"
+            >
+              <FiEdit />
+            </button>
+          </div>
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <div className="info-item">
+            <span className="info-label">CUIT:</span>
+            <span className="info-value" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              {userData.cuit}
+              <button
+                title="Copiar CUIT"
+                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                onClick={() => navigator.clipboard.writeText(userData.cuit)}
+              >
+                <FiCopy />
+              </button>
+            </span>
+          </div>
+          <div className="info-item">
+            <span className="info-label">CBU</span>
+            <span className="info-value" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              {userData.cbu_registro ? userData.cbu_registro : <em style={{color: '#999'}}>No configurado</em>}
+              {userData.cbu_registro && (
+                <button
+                  title="Copiar CBU"
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                  onClick={() => navigator.clipboard.writeText(userData.cbu_registro)}
+                >
+                  <FiCopy />
+                </button>
+              )}
+            </span>
+          </div>
+          <div className="info-item">
+            <span className="info-label">Alias:</span>
+            <span className="info-value" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              {userData.alias ? userData.alias : <em style={{color: '#999'}}>No configurado</em>}
+              {userData.alias && (
+                <button
+                  title="Copiar Alias"
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                  onClick={() => navigator.clipboard.writeText(userData.alias)}
+                >
+                  <FiCopy />
+                </button>
+              )}
+            </span>
+          </div>
+          <div className="info-item">
+            <span className="info-label">Edad:</span>
+            <span className="info-value">
+              {userData.edad ? userData.edad : <em style={{color: '#999'}}>No configurado</em>}
+            </span>
+          </div>
+          <div className="info-item">
+            <span className="info-label">Dirección:</span>
+            <span className="info-value">
+              {userData.direccion ? userData.direccion : <em style={{color: '#999'}}>No configurado</em>}
+            </span>
+          </div>
+          <div className="info-item">
+            <span className="info-label">Ubicación:</span>
+            <span className="info-value">
+              {userData.ubicacion ? userData.ubicacion : <em style={{color: '#999'}}>No configurado</em>}
+            </span>
+          </div>
+          <div className="info-item">
+            <span className="info-label">Sexo:</span>
+            <span className="info-value">
+              {userData.sexo ? userData.sexo : <em style={{color: '#999'}}>No configurado</em>}
+            </span>
+          </div>
+        </div>
+      </Modal>
+
+      {/* TARJETA DE SALDO - NUEVA ESTRUCTURA */}
+      <div className="balance-card-new">
+        {/* SECCIÓN SUPERIOR: PERFIL Y HOLA */}
+        <div className="balance-header">
+          <div className="balance-profile">
+            <div className="balance-avatar-small">
+              {profileImage ? (
+                <img src={profileImage} alt="Perfil" />
+              ) : (
+                <div>{getInitial()}</div>
+              )}
+            </div>
+              <div className="balance-greeting-small">
+              <h4>Hola, {(userData.firstName) || (userData.razon_social || 'Cliente').split(' ')[0]}</h4>
+            </div>
+          </div>
+        </div>
+
+        {/* LÍNEA DIVISORIA */}
+        <div className="divider"></div>
+
+        {/* SECCIÓN LIQUIDACIÓN DIARIA */}
+        <div className="balance-liquidacion">
+          <div className="liquidacion-label">
+            <span>Liquidación Diaria</span>
+          </div>
+          
+          <div className="liquidacion-monto">
+            <>
+              <span className="monto-valor">{showLiquidacion ? formatCurrency(displayedLiquidacion) : '••••••'}</span>
+            </>
+            <button
+              title={showLiquidacion ? "Ocultar liquidación" : "Mostrar liquidación"}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0,
+               marginLeft: '8px' }}
+              onClick={() => setShowLiquidacion(!showLiquidacion)}
+            >
+              {showLiquidacion ? <FiEyeOff /> : <FiEye />}
+            </button>
+          </div>
+        </div>
+
+        <div className="divider"></div>
+      </div>
+
+      {/* BOTONES DE ACCIÓN */}
+      <div className="balance-actions">
+       {/*<button onClick={() => setShowIngresoComercioForm(!showIngresoComercioForm)} className="btn-ingreso-comercio">
+         <FiPlus /> {showIngresoComercioForm ? 'Cancelar' : 'Ingresar dinero'}
+       </button>*/}
+        {/* <button onClick={() => setShowEditPerfil(!showEditPerfil)} className="btn-editar-perfil">
+          <FiEdit /> {showEditPerfil ? 'Cancelar' : 'Editar Perfil'}
+        </button> */}
+        {/*<button onClick={() => setShowRetiroForm(!showRetiroForm)} className="btn-retiro">
+          <FiSend /> {showRetiroForm ? 'Cancelar' : 'Solicitar Retiro'}
+        </button>*/}
+        <button onClick={() => setShowCalculadora(!showCalculadora)} className="btn-calculadora">
+          <FiTrendingUp /> {showCalculadora ? 'Cancelar' : 'Calculadora'}
+        </button>
+        <button className="btn-fluxpos" onClick={() => setShowFluxPos(true)}>
+          <FiCreditCard /> FluxPOS
+        </button>
+      </div>
+
+      {/* FLUXPOS */}
+      <Modal open={showFluxPos} onClose={() => setShowFluxPos(false)}>
+        <div className="fluxpos-modal">
+          <div className="fluxpos-header">
+            <div>
+              <div className="fluxpos-title">Cobro con QR</div>
+              <div className="fluxpos-subtitle"></div>
+            </div>
+          </div>
+
+          <div className="fluxpos-grid">
+            <div className="fluxpos-qr-card">
+              <div className="fluxpos-qr-wrap">
+                <img className="fluxpos-qr" src={getFluxPosQrUrl()} alt="QR de pago" />
+              </div>
+              <div className="fluxpos-qr-meta">
+                <div className="fluxpos-meta-item">
+                  <span className="fluxpos-meta-label">CUIT</span>
+                  <span className="fluxpos-meta-value">{userCuit || '-'}</span>
+                </div>
+                <div className="fluxpos-meta-item">
+                  <span className="fluxpos-meta-label">Importe</span>
+                  <span className="fluxpos-meta-value">{fluxPosMonto ? formatCurrency(Number(fluxPosMonto || 0)) : 'A definir'}</span>
+                </div>
+                <div className="fluxpos-meta-item">
+                  <span className="fluxpos-meta-label">Estado</span>
+                  <span className="fluxpos-meta-value">
+                    {loadingFluxPos ? 'Generando link...' : (errorFluxPos ? 'Error' : 'Listo')}
+                  </span>
+                </div>
+                {errorFluxPos && (
+                  <div className="fluxpos-meta-item">
+                    <span className="fluxpos-meta-label">Detalle</span>
+                    <span className="fluxpos-meta-value">{errorFluxPos}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="fluxpos-info">
+              <div className="fluxpos-form">
+                <div className="fluxpos-field">
+                  <label>Monto (ARS)</label>
+                  <input
+                    type="number"
+                    value={fluxPosMonto}
+                    onChange={(e) => setFluxPosMonto(e.target.value)}
+                    placeholder="0.00"
+                    min="0"
+                    step="0.01"
+                  />
+                </div>
+
+              {
+                <div className="fluxpos-field">
+                  <label>Detalle (opcional)</label>
+                  <input
+                    type="text"
+                    value={fluxPosNote}
+                    onChange={(e) => setFluxPosNote(e.target.value)}
+                    placeholder="Ej: Venta mostrador"
+                    maxLength={120}
+                  />
+                </div>
+              }
+              
+
+              </div>
+            </div>
+    
+          </div>
+
+          <div className="fluxpos-footer">
+            <button className="btn-secondary" type="button" onClick={createFluxPosPreference} disabled={loadingFluxPos}>Actualizar QR</button>
+            <button className="btn-secondary" type="button" onClick={() => setShowFluxPos(false)}>Cerrar</button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Variables para el modal de cupón - definidas en el scope principal */}
+      {(() => {
+        if (!cuponAcreditadoData) return null;
+        
+        window.cuponModalVars = {
+          bruto: Number(cuponAcreditadoData?.montoBruto || 0),
+          neto: Number(cuponAcreditadoData?.neto || 0),
+          descuentosSum: Number(cuponAcreditadoData?.arancel || 0) + Number(cuponAcreditadoData?.comision || 0) + Number(cuponAcreditadoData?.ajuste || 0),
+          descuentos: 0,
+          estado: String(cuponAcreditadoData?.estado || '').toUpperCase() || '-',
+          numero: cuponAcreditadoData?.numero_autorizacion || cuponAcreditadoData?.numero_lote || cuponAcreditadoData?.marca_tarjeta || '-',
+          motivo: cuponAcreditadoData?.detalle_cupon || cuponAcreditadoData?.descripcion || '-',
+          codigo: String(cuponAcreditadoData?.codigo_cupon || '').trim(),
+          fechaText: cuponAcreditadoData?.created_at ? formatDate(cuponAcreditadoData.created_at) : '-',
+          origenNombre: cuponAcreditadoData?.nombre_comercio || cuponAcreditadoData?.razon_social || cuponAcreditadoData?.comercio || cuponAcreditadoData?.origen_nombre || 'NORDATA MEDIOS DIGITALES S.A.S',
+          origenCuit: cuponAcreditadoData?.cuit_comercio || cuponAcreditadoData?.origen_cuit || '30-71890890-2',
+          destinoCuit: cuponAcreditadoData?.cuit || userData?.cuit || '20368387062',
+          destinoCuenta: cuponAcreditadoData?.cbu_cvu || 'Tu cuenta Flux'
+        };
+        
+        window.cuponModalVars.descuentos = window.cuponModalVars.bruto > 0 ? Math.max(0, window.cuponModalVars.bruto - window.cuponModalVars.neto) : Math.max(0, window.cuponModalVars.descuentosSum);
+        
+        return null;
+      })()}
+
+      <Modal open={showCuponAcreditadoModal} onClose={closeCuponAcreditadoModal} style={{ maxWidth: '400px' }}>
+        {(() => {
+          const bruto = Number(cuponAcreditadoData?.montoBruto || 0);
+          const neto = Number(cuponAcreditadoData?.neto || 0);
+          const descuentosSum = Number(cuponAcreditadoData?.arancel || 0) + Number(cuponAcreditadoData?.comision || 0) + Number(cuponAcreditadoData?.ajuste || 0);
+          const descuentos = bruto > 0 ? Math.max(0, bruto - neto) : Math.max(0, descuentosSum);
+          const estado = String(cuponAcreditadoData?.estado || '').toUpperCase() || '-';
+          const numero = cuponAcreditadoData?.numero_autorizacion || cuponAcreditadoData?.numero_lote || cuponAcreditadoData?.marca_tarjeta || '-';
+          const motivo = cuponAcreditadoData?.detalle_cupon || cuponAcreditadoData?.descripcion || '-';
+          const codigo = String(cuponAcreditadoData?.codigo_cupon || '').trim();
+          const fechaText = cuponAcreditadoData?.created_at ? formatDate(cuponAcreditadoData.created_at) : '-';
+          const origenNombre = cuponAcreditadoData?.nombre_comercio || cuponAcreditadoData?.razon_social || cuponAcreditadoData?.comercio || cuponAcreditadoData?.origen_nombre || 'NORDATA MEDIOS DIGITALES S.A.S';
+          const origenCuit = cuponAcreditadoData?.cuit_comercio || cuponAcreditadoData?.origen_cuit || '30-71890890-2';
+          const destinoCuit = cuponAcreditadoData?.cuit || userData?.cuit || '20368387062';
+          const destinoCuenta = cuponAcreditadoData?.cbu_cvu || 'Tu cuenta Flux';
+          const iva = cuponAcreditadoData?.iva_comision || 0;
+          
+          return (
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
+                <div style={{ fontSize: 18, fontWeight: 900 }}>Detalles del cupon</div>
+                {['APROBADO', 'PAGADO'].includes(estado) && (
+                  <button
+                    type="button"
+                    title="Descargar cupón en Excel"
+                    style={{ 
+                      background: '#059669', 
+                      color: 'white', 
+                      border: 'none', 
+                      padding: '8px 12px', 
+                      borderRadius: '8px', 
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      fontSize: '14px',
+                      fontWeight: '600'
+                    }}
+                    onClick={() => downloadCuponExcel(cuponAcreditadoData)}
+                  >
+                    <FiDownload /> Descargar Excel
+                  </button>
+                )}
+              </div>
+
+              <div
+                style={{
+                  borderRadius: 16,
+                  padding: 12,
+                  color: '#fff',
+                  background: 'linear-gradient(135deg, #4b73f7ff 0%, #ec4899 55%, #f59e0b 120%)',
+                  border: '2px solid #34d399',
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
+                }}
+              >
+                <div style={{ fontSize: 12, opacity: 0.9, fontWeight: 700 }}>Monto liquidado</div>
+                <div style={{ fontSize: 32, fontWeight: 900, letterSpacing: 0.2, marginTop: 4 }}>{formatCurrency(neto)}</div>
+
+                <div style={{ marginTop: 12, fontSize: 12, opacity: 0.9, fontWeight: 700 }}>Descuentos</div>
+                <div style={{ fontSize: 18, fontWeight: 900 }}>{`- ${formatCurrency(descuentos)}`}</div>
+
+                <div style={{ marginTop: 12, fontSize: 12, opacity: 0.9, fontWeight: 700 }}>Monto bruto</div>
+                <div style={{ fontSize: 18, fontWeight: 900 }}>{formatCurrency(bruto)}</div>
+
+                <div style={{ height: 1, background: 'rgba(255,255,255,0.35)', margin: '14px 0' }} />
+
+                <div style={{ fontSize: 14, fontWeight: 800 }}>{`Estado: CUPON ${estado}`}</div>
+                <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <div style={{ fontSize: 12, opacity: 0.9, fontWeight: 700 }}>ID:</div>
+                  <div style={{ fontFamily: 'Courier New, monospace', fontWeight: 900 }}>{codigo || '-'}</div>
+                  {!!codigo && (
+                    <button
+                      type="button"
+                      title="Copiar código"
+                      style={{ background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.35)', color: '#fff', borderRadius: 10, padding: '6px 8px', cursor: 'pointer' }}
+                      onClick={() => copyToClipboard(codigo)}
+                    >
+                      <FiCopy />
+                    </button>
+                  )}
+                  <div style={{ fontSize: 12, opacity: 0.9, fontWeight: 700, cursor: 'pointer', textDecoration: 'underline', color: '#302929ff' }} onClick={() => {
+                       console.log('Click en Más información', { mostrarDetalle, cuponModalVars: window.cuponModalVars });
+                       setMostrarDetalle(!mostrarDetalle);
+                     }}>
+                    Más información
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ marginTop: 12, borderRadius: 16, background: '#f3e8ff', padding: 10, border: '1px solid #e9d5ff' }}>
+                <div style={{ fontSize: 14, fontWeight: 900, color: '#1f2937' }}>Tipo</div>
+                <div style={{ marginTop: 6, fontWeight: 900, color: '#1d4ed8' }}>{`ACREDITACIÓN`}</div>
+                <div style={{ height: 1, background: '#e9d5ff', margin: '12px 0' }} />
+                <div style={{ fontSize: 14, fontWeight: 900, color: '#1f2937' }}>Motivo</div>
+                <div style={{ marginTop: 6, fontWeight: 700, color: '#111827' }}>{motivo || 'Sin motivo'}</div>
+              </div>
+
+              <div style={{ marginTop: 12, borderRadius: 16, background: '#fff', padding: 10, border: '1px solid #e5e7eb' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{ width: 28, height: 28, borderRadius: 10, background: '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: '#6b7280' }}>↓</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 900, color: '#111827' }}>{origenNombre}</div>
+                    <div style={{ marginTop: 2, fontSize: 12, fontWeight: 800, color: '#374151' }}>{`CUIL/CUIT: ${origenCuit}`}</div>
+                    <div style={{ marginTop: 2, fontSize: 12, fontWeight: 800, color: '#374151' }}>{cuponAcreditadoData?.created_at ? formatDate(cuponAcreditadoData.created_at) : '-'}</div>
+                  </div>
+                </div>
+
+                <div style={{ height: 1, background: '#f3f4f6', margin: '12px 0' }} />
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{ width: 28, height: 28, borderRadius: 10, background: '#eef2ff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: '#4f46e5' }}>↑</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 12, fontWeight: 900, color: '#6b7280' }}>Para</div>
+                    <div style={{ marginTop: 2, fontSize: 12, fontWeight: 800, color: '#374151' }}>{`CUIL/CUIT: ${destinoCuit}`}</div>
+                    <div
+                      style={{ marginTop: 2, fontSize: 12, fontWeight: 700, color: '#9ca3af' }}
+                      dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(destinoCuenta) }}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div style={{ height: 1, background: '#f3f4f6', margin: '12px 0' }} >
+                <h3 style={{ marginTop: 2, fontSize: 12, fontWeight: 800, color: '#374151' }}>
+                  Pago procesado: La acreditación es inmediata, en algunos casos puede demorar hasta 72 hs hábiles bancarias
+                  según banco o billetera receptora.
+                </h3>
+              </div><br />
+             { /* <div style={{ fontSize: 12, opacity: 0.9, fontWeight: 700, cursor: 'pointer', textDecoration: 'underline', color: '#302929ff' }} onClick={() => {
+                       console.log('Click en Más información', { mostrarDetalle, cuponModalVars: window.cuponModalVars });
+                       setMostrarDetalle(!mostrarDetalle);
+                     }}>
+                    Más información
+              </div> */}
+            </div>
+          );
+        })()}
+      </Modal>
+
+      {/* INFORMACIÓN ADICIONAL - SE MUESTRA AL HACER CLIC EN "MÁS INFORMACIÓN" */}
+  {mostrarDetalle && (
+  <>
+    <div
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        background: 'rgba(0, 0, 0, 0.5)',
+        zIndex: 9998
+      }}
+      onClick={() => setMostrarDetalle(false)}
+    />
+
+    <div
+      style={{
+        position: 'fixed',
+        top: '50%',
+        left: '50%',
+        transform: 'translate(-50%, -50%)',
+        background: '#fff',
+        padding: '12px',
+        borderRadius: '12px',
+        boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
+        zIndex: 9999,
+        minWidth: '260px',
+        maxWidth: '300px'
+      }}
+    >
+      <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', color: '#111827' }}>
+        Información del Cupón
+      </h4>
+
+      <div style={{ marginBottom: '6px' }}>
+        <div style={{ fontSize: '12px', fontWeight: '700', color: '#6b7280' }}>Estado</div>
+        <div style={{ fontSize: '14px', color: '#111827' }}>
+          {window.cuponModalVars?.estado || '-'}
+        </div>
+      </div>
+
+      <div style={{ marginBottom: '6px' }}>
+        <div style={{ fontSize: '12px', fontWeight: '700', color: '#6b7280' }}>Código</div>
+        <div style={{ fontSize: '14px', color: '#111827' }}>
+          {window.cuponModalVars?.codigo || '-'}
+        </div>
+      </div>
+
+      <div style={{ marginBottom: '6px' }}>
+        <div style={{ fontSize: '12px', fontWeight: '700', color: '#6b7280' }}>
+          Fecha de Transacción
+        </div>
+        <div style={{ fontSize: '14px', color: '#111827' }}>
+          {window.cuponModalVars?.fechaText || '-'}
+        </div>
+      </div>
+
+      <div style={{ marginBottom: '6px' }}>
+        <div style={{ fontSize: '12px', fontWeight: '700', color: '#6b7280' }}>
+          Motivo / Detalle
+        </div>
+        <div style={{ fontSize: '14px', color: '#111827' }}>
+          {window.cuponModalVars?.motivo || '-'}
+        </div>
+      </div>
+
+      {/* DESCUENTOS */}
+      <div
+        style={{
+          marginTop: '8px',
+          background: '#0b2a6a',
+          color: '#fff',
+          fontWeight: 900,
+          textAlign: 'center',
+          padding: '6px',
+          borderRadius: '10px'
+        }}
+      >
+        Detalles
+      </div>
+
+      <div
+        style={{
+          marginTop: '8px',
+          border: '1px solid #fbcfe8',
+          borderRadius: '10px',
+          overflow: 'hidden'
+        }}
+      >
+        <div style={{ padding: '8px', background: '#f9a8d4' }}>
+          {console.log('Datos del cupón:', cuponAcreditadoData)}
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <tbody>
+              <tr>
+                <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0' }}>
+                  Monto bruto
+                </td>
+                <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0', textAlign: 'right' }}>
+                  {formatCurrency(window.cuponModalVars?.bruto || 0)}
+                </td>
+              </tr>
+
+              <tr>
+                <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0' }}>
+                  Comisión Flux
+                </td>
+                <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0', textAlign: 'right' }}>
+                  {formatCurrency(cuponAcreditadoData?.comision || 0)}
+                </td>
+              </tr>
+
+              <tr>
+                <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0' }}>
+                  IVA Com Flux
+                </td>
+                <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0', textAlign: 'right' }}>
+                  {formatCurrency(
+                    (cuponAcreditadoData?.comision_flux_pct && cuponAcreditadoData?.iva_comision_flux_pct && cuponAcreditadoData?.comision) 
+                      ? (Number(cuponAcreditadoData.comision) * (Number(cuponAcreditadoData.iva_comision_flux_pct) / 100))
+                      : 0
+                  )}
+                </td>
+              </tr>
+
+              <tr>
+                <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0' }}>
+                  Conciliación Bancaria
+                </td>
+                <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0', textAlign: 'right' }}>
+                  {formatCurrency(cuponAcreditadoData?.ajuste || 0)}
+                </td>
+              </tr>
+
+              <tr>
+                <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0' }}>
+                  Otros
+                </td>
+                <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0', textAlign: 'right' }}>
+                  {formatCurrency(cuponAcreditadoData?.arancel || 0)}
+                </td>
+              </tr>
+
+              <tr>
+                <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0' }}>
+                  Total descuentos
+                </td>
+                <td style={{ fontSize: '11px', fontWeight: 900, color: '#111827', padding: '2px 0', textAlign: 'right' }}>
+                  - {formatCurrency(
+                    (Number(cuponAcreditadoData?.comision || 0) +
+                    (cuponAcreditadoData?.comision_flux_pct && cuponAcreditadoData?.iva_comision_flux_pct && cuponAcreditadoData?.comision 
+                      ? (Number(cuponAcreditadoData.comision) * (Number(cuponAcreditadoData.iva_comision_flux_pct) / 100))
+                      : 0) +
+                    Number(cuponAcreditadoData?.ajuste || 0) +
+                    Number(cuponAcreditadoData?.arancel || 0))
+                  )}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style={{ height: '1px', background: '#f472b6', margin: '10px 0' }} />
+
+          <div
+            style={{
+              fontSize: '14px',
+              fontWeight: 900,
+              color: '#111827'
+            }}
+          >
+            Monto liquidado <br />
+            {formatCurrency(cuponAcreditadoData?.neto || 0)}
+          </div>
+
+          <div
+            style={{
+              fontSize: '12px',
+              fontWeight: 900,
+              color: '#111827',
+              marginTop: '6px'
+            }}
+          >
+            En CBU/CVU <br />
+            {cuponAcreditadoData?.cbu_cvu || '-'}
+          </div>
+        </div>
+      </div>
+
+      <button
+        onClick={() => setMostrarDetalle(false)}
+        style={{
+          background: '#0f172a',
+          color: '#fff',
+          border: 'none',
+          padding: '8px 16px',
+          borderRadius: '6px',
+          cursor: 'pointer',
+          fontSize: '14px',
+          fontWeight: '600',
+          marginTop: '15px',
+          width: '100%'
+        }}
+      >
+            Cerrar
+      </button>
+    </div>
+  </>
+)}
+
+
+      {/* FORMULARIO EDITAR PERFIL */}
+      <Modal open={showEditPerfil} onClose={() => setShowEditPerfil(false)}>
+        <h3>Editar Perfil</h3>
+        {errorPerfil && <div className="alert alert-error">{errorPerfil}</div>}
+        {successPerfil && <div className="alert alert-success">{successPerfil}</div>}
+        <form onSubmit={handleActualizarPerfil}>
+          <div className="form-group">
+            <label>Alias</label>
+            <input type="text" maxLength="50" placeholder="Ej: MiComercio" value={editAlias} onChange={e => setEditAlias(e.target.value)} />
+          </div>
+          <div className="form-group">
+            <label>Edad</label>
+            <input type="number" min="0" max="150" placeholder="Ej: 35" value={editEdad} onChange={e => setEditEdad(e.target.value)} />
+          </div>
+          <div className="form-group">
+            <label>Dirección</label>
+            <input type="text" maxLength="100" placeholder="Ej: Calle Principal 123" value={editDireccion} onChange={e => setEditDireccion(e.target.value)} />
+          </div>
+          <div className="form-group">
+            <label>Ubicación / Localidad</label>
+            <input type="text" maxLength="100" placeholder="Ej: Buenos Aires" value={editUbicacion} onChange={e => setEditUbicacion(e.target.value)} />
+          </div>
+          <div className="form-group">
+            <label>Sexo</label>
+            <select value={editSexo} onChange={e => setEditSexo(e.target.value)}>
+              <option value="">Seleccionar...</option>
+              <option value="masculino">Masculino</option>
+              <option value="femenino">Femenino</option>
+              <option value="otro">Otro</option>
+            </select>
+          </div>
+          <button className="btn-primary" disabled={loadingPerfil}>
+            {loadingPerfil ? 'Guardando...' : 'Guardar Cambios'}
+          </button>
+        </form>
+      </Modal>
+
+      {/* FORMULARIO INGRESO DE DINERO */}
+      <Modal open={showIngresoForm} onClose={() => setShowIngresoForm(false)}>
+        <h3>Ingresar Dinero a la Billetera</h3>
+        {errorIngreso && <div className="alert alert-error">{errorIngreso}</div>}
+        {successIngreso && <div className="alert alert-success">{successIngreso}</div>}
+        <form onSubmit={handleIngresoMonto}>
+          <div className="form-group">
+            <label>CUIT</label>
+            <input type="text" value={userCuit || ''} disabled />
+          </div>
+          <div className="form-group">
+            <label>Razón social del comercio *</label>
+            <input type="text" value={razonSocialComercio} onChange={e => setRazonSocialComercio(e.target.value)} placeholder={userData?.nombre || ''} />
+          </div>
+          <div className="form-group">
+            <label>Código de verificación *</label>
+            <input type="text" value={codigoVerificacion} onChange={e => setCodigoVerificacion(e.target.value.replace(/\D/g, ''))} maxLength={10} placeholder="000000" />
+          </div>
+          <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input type="checkbox" checked={compartirDatos} onChange={e => setCompartirDatos(!!e.target.checked)} />
+              <span>Autorizo compartir mis datos</span>
+            </label>
+            <button type="button" className="btn-secondary" onClick={handleShareDatos} style={{ marginLeft: 'auto' }}>
+              Compartir datos
+            </button>
+          </div>
+          {shareMessage && <div style={{ fontSize: 13, color: '#16a34a', marginBottom: 8 }}>{shareMessage}</div>}
+          <div className="form-group">
+            <label>Monto a Ingresar *</label>
+            <input type="number" value={montoIngreso} onChange={e => setMontoIngreso(e.target.value)} placeholder="0.00" step="0.01" min="0.01" />
+          </div>
+          <button className="btn-primary" disabled={loadingIngreso}>
+            {loadingIngreso ? 'Procesando...' : 'Ingresar Dinero'}
+          </button>
+        </form>
+      </Modal>
+
+      {/* FORMULARIO RETIRO */}
+      <Modal open={showRetiroForm} onClose={() => setShowRetiroForm(false)}>
+        <h3>Solicitar Retiro</h3>
+        {errorRetiro && <div className="alert alert-error">{errorRetiro}</div>}
+        {successRetiro && <div className="alert alert-success">{successRetiro}</div>}
+        <form onSubmit={(e) => handleSolicitarRetiro(e, false)}>
+          {String(userData?.cbu_registro ?? '').replace(/\D/g, '') && (
+            <div className="form-group" style={{ marginBottom: 8 }}>
+              <button type="button" className="btn-secondary" onClick={openRetiroFormOtroCbu}>
+                Poner otro CBU
+              </button>
+            </div>
+          )}
+          <div className="form-group">
+            <label>Monto *</label>
+            <input type="number" value={montoRetiro} onChange={e => setMontoRetiro(e.target.value)} />
+          </div>
+          <div className="form-group">
+            <label>CBU *</label>
+            <input
+              type="text"
+              maxLength="22"
+              value={cbuRetiro}
+              onChange={e => setCbuRetiro(e.target.value.replace(/\D/g, ''))}
+              disabled={!!String(userData?.cbu_registro ?? '').replace(/\D/g, '')}
+            />
+          </div>
+          <button className="btn-primary" disabled={loadingRetiro}>
+            {loadingRetiro ? 'Procesando...' : 'Solicitar'}
+          </button>
+        </form>
+      </Modal>
+
+      {/* CONFIRMAR TOKEN RETIRO */}
+      <Modal
+        open={showRetiroTokenModal}
+        onClose={() => {
+          setShowRetiroTokenModal(false);
+          setRetiroToken('');
+          setRetiroTokenRetiroId(null);
+          setErrorRetiroToken('');
+          setSuccessRetiroToken('');
+        }}
+      >
+        <h3>Autorizar Retiro</h3>
+        <div style={{ fontSize: 13, color: '#6b7280', marginBottom: 10 }}>
+          Ingresá el código que te enviamos por correo para autorizar el retiro.
+        </div>
+        {errorRetiroToken && <div className="alert alert-error">{errorRetiroToken}</div>}
+        {successRetiroToken && <div className="alert alert-success">{successRetiroToken}</div>}
+        <form onSubmit={handleConfirmarRetiroToken}>
+          <div className="form-group">
+            <label>Token *</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              value={retiroToken}
+              onChange={(e) => setRetiroToken(e.target.value.replace(/\D/g, ''))}
+              placeholder="000000"
+            />
+          </div>
+          <button className="btn-primary" disabled={loadingRetiroToken}>
+            {loadingRetiroToken ? 'Verificando...' : 'Confirmar'}
+          </button>
+        </form>
+      </Modal>
+
+      {/* FORMULARIO RETIRO (OTRO CBU) */}
+      <Modal open={showRetiroFormOtroCbu} onClose={() => setShowRetiroFormOtroCbu(false)}>
+        <h3>Solicitar Retiro</h3>
+        {errorRetiro && <div className="alert alert-error">{errorRetiro}</div>}
+        {successRetiro && <div className="alert alert-success">{successRetiro}</div>}
+        <form onSubmit={(e) => handleSolicitarRetiro(e, true)}>
+          <div className="form-group">
+            <label>Monto *</label>
+            <input type="number" value={montoRetiro} onChange={e => setMontoRetiro(e.target.value)} />
+          </div>
+          <div className="form-group">
+            <label>CBU *</label>
+            <input type="text" maxLength="22" value={cbuRetiro} onChange={e => setCbuRetiro(e.target.value.replace(/\D/g, ''))} />
+          </div>
+          <button className="btn-primary" disabled={loadingRetiro}>
+            {loadingRetiro ? 'Procesando...' : 'Solicitar'}
+          </button>
+        </form>
+      </Modal>
+
+      {/* CALCULADORA DE VENTAS */}
+      <Modal open={showCalculadora} onClose={() => setShowCalculadora(false)}>
+        <h3>Calculadora de Ventas</h3>
+        <div className="calculadora-container">
+          {financingStatus?.editing && (
+            <div style={{
+              background: '#fff7ed',
+              border: '1px solid #fed7aa',
+              color: '#9a3412',
+              padding: '10px 12px',
+              borderRadius: 10,
+              marginBottom: 12,
+              fontWeight: 600,
+              fontSize: 13,
+            }}>
+              En estos momentos la administración está haciendo cambios en su calculadora. Los valores pueden actualizarse automáticamente.
+            </div>
+          )}
+          {/* MONTO A COBRAR */}
+          <div className="form-group">
+            <label><FiDollarSign /> Monto a Cobrar *</label>
+            <input type="number" value={montoCobranza} onChange={e => setMontoCobranza(e.target.value)} placeholder="0.00" step="0.01" min="0" />
+          </div>
+          {/* CUOTAS */}
+          <div className="form-group">
+            <label>Cuotas</label>
+            <select value={cuotas} onChange={handleCuotasChange}>
+              {(() => {
+                const enabled = Array.isArray(financingPlans)
+                  ? financingPlans
+                      .filter(p => Number(p.enabled) === 1)
+                      .sort((a, b) => Number(a.cuotas) - Number(b.cuotas))
+                  : [];
+
+                const opts = enabled.length > 0
+                  ? enabled.map(p => ({ cuotas: Number(p.cuotas) }))
+                  : [{ cuotas: 1 }, { cuotas: 3 }, { cuotas: 6 }, { cuotas: 12 }];
+
+                return opts.map(p => (
+                  <option key={String(p.cuotas)} value={String(p.cuotas)}>
+                    {String(p.cuotas)} {Number(p.cuotas) === 1 ? 'cuota' : 'cuotas'}
+                  </option>
+                ));
+              })()}
+            </select>
+          </div>
+          {/* RESULTADOS */}
+          {montoCobranza && calcularCobranza() && (
+            <div className="calculadora-resultados">
+              <div className="resultado-item">
+                <span className="resultado-label">Cantidad de cuotas:</span>
+                <span className="resultado-valor">{calcularCobranza().cantidadCuotas}</span>
+              </div>
+              <div className="resultado-item">
+                <span className="resultado-label">Plan de cuotas (CTF):</span>
+                <span className="resultado-valor">{calcularCobranza().ctf}%</span>
+              </div>
+              <div className="resultado-item">
+                <span className="resultado-label">Precio por cada cuota:</span>
+                <span className="resultado-valor">${calcularCobranza().precioPorCuota}</span>
+              </div>
+              <div className="resultado-item destaque">
+                <span className="resultado-label">Total a discrar en Terminal:</span>
+                <span className="resultado-valor">${calcularCobranza().totalADicar}</span>
+              </div>
+            </div>
+          )}
+          {/* DISCLAIMER */}
+          <div className="calculadora-disclaimer">
+            <p>
+              Los cálculos son aproximados y sirven de referencia para el cobro de una venta financiada.
+              El costo total financiero (CTF%) incluye la suma de arancel, tasa de interés, costo de cobro anticipado, costos administrativos, impuestos (IVA, IBB, GANANCIAS y OTROS).
+              Los descuentos no son computables, compensables, negociables ni transferibles.
+            </p>
+          </div>
+        </div>
+      </Modal>
+
+      {/* MOVIMIENTOS */}
+      <div className="movimientos-card">
+        <div className="movimientos-header">
+          <h3>Historial de Movimientos</h3>
+          <button onClick={downloadHistorialExcel} className="btn-download-excel-small" title="Descargar historial completo en Excel">
+            <FiDownload /> Descargar Excel
+          </button>
+        </div>
+
+        {(() => {
+          const retirosComoMov = retiros.map(r => {
+            const estado = String(r?.estado ?? '').trim().toUpperCase();
+            const monto = Number(r?.monto ?? 0);
+            return {
+              id: `retiro-${r.id}`,
+              _source: 'retiro',
+              tipo_movimiento: 'PAGO_RETIRO',
+              descripcion: `Retiro (${estado})`,
+              numero_lote: null,
+              created_at: getRetiroEventAt(r),
+              estado,
+              neto: isFinite(monto) && monto ? -Math.abs(monto) : 0,
+              _retiro: r,
+            };
+          });
+
+          const lista = [...(movimientos || []), ...retirosComoMov]
+            .filter(m => m && m.created_at && String(m.estado || '').toUpperCase() !== 'ELIMINADO')
+            .sort((a, b) => {
+              const ta = new Date(a.created_at).getTime();
+              const tb = new Date(b.created_at).getTime();
+              return tb - ta;
+            });
+
+          if (lista.length === 0) {
+            return (
+              <div className="no-movimientos">
+                <FiX className="no-movimientos-icon" />
+                <p>No tienes ningún movimiento</p>
+              </div>
+            );
+          }
+
+          return (
+            <div className="movimientos-list">
+              {lista.map(mov => (
+                <div
+                  key={mov.id}
+                  className="movimiento-item"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    if (selectMovMode) return;
+                    if (mov._source !== 'transaccion') return;
+                    if (String(mov.tipo_movimiento || '').toUpperCase() !== 'CUPON') return;
+                    const est = String(mov.estado || '').toUpperCase();
+                    if (!['APROBADO', 'PAGADO'].includes(est)) return;
+                    openCuponAcreditadoModal(mov);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter') return;
+                    if (selectMovMode) return;
+                    if (mov._source !== 'transaccion') return;
+                    if (String(mov.tipo_movimiento || '').toUpperCase() !== 'CUPON') return;
+                    const est = String(mov.estado || '').toUpperCase();
+                    if (!['APROBADO', 'PAGADO'].includes(est)) return;
+                    openCuponAcreditadoModal(mov);
+                  }}
+                  style={{ cursor: (!selectMovMode && mov._source === 'transaccion' && String(mov.tipo_movimiento || '').toUpperCase() === 'CUPON' && ['APROBADO', 'PAGADO'].includes(String(mov.estado || '').toUpperCase())) ? 'pointer' : 'default' }}
+                >
+                  {selectMovMode && mov._source === 'transaccion' && (
+                    <label className="movimiento-select">
+                      <input
+                        type="checkbox"
+                        checked={selectedMovIds.includes(mov.id)}
+                        onChange={() => toggleMovSelection(mov.id)}
+                      />
+                    </label>
+                  )}
+                  <div className="movimiento-icon">
+                    {mov.tipo_movimiento === 'CUPON' || mov.tipo_movimiento === 'ACREDITACION' ? (
+                      <FiArrowDownLeft className="icon-ingreso" />
+                    ) : (
+                      <FiArrowUpRight className="icon-egreso" />
+                    )}
+                  </div>
+
+                  <div className="movimiento-details">
+                    <div className="movimiento-tipo">{getTipoMovimiento(mov.tipo_movimiento)}</div>
+                    <div className="movimiento-meta">
+                      {mov.descripcion && <span>{mov.descripcion}</span>}
+                      {(['ACREDITACION', 'AJUSTE_NEGATIVO'].includes(String(mov.tipo_movimiento || '').toUpperCase()) && String(mov.estado || '').toUpperCase() === 'RECHAZADO' && getMovimientoMotivo(mov)) && (
+                        <span>{`Motivo: ${getMovimientoMotivo(mov)}`}</span>
+                      )}
+                      {mov.numero_lote && <span>Lote: {mov.numero_lote}</span>}
+                      <span className="movimiento-fecha">{formatDate(mov.created_at)}</span>
+                      {String(mov.tipo_movimiento || '').toUpperCase() === 'CUPON' && mov.codigo_cupon && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <span style={{ fontFamily: 'Courier New, monospace', fontWeight: 700 }}>{mov.codigo_cupon}</span>
+                          <button
+                            type="button"
+                            title="Copiar código"
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              copyToClipboard(mov.codigo_cupon);
+                            }}
+                          >
+                            <FiCopy />
+                          </button>
+                          {['APROBADO', 'PAGADO'].includes(String(mov.estado || '').toUpperCase()) && (
+                            <button
+                              type="button"
+                              title="Descargar cupón en Excel"
+                              className="btn-cupon-download"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                downloadCuponExcel(mov);
+                              }}
+                            >
+                              <FiDownload />
+                            </button>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="movimiento-monto">
+                    <div className={`monto ${Number(mov.neto || 0) >= 0 ? 'positivo' : 'negativo'}`}>{formatCurrency(Number(mov.neto || 0))}</div>
+                    <span className={`status ${getEstadoColor(mov.estado)}`}>{mov.estado}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          );
+        })()}
+      </div>
+
+      <Modal open={showConfirmDeleteMovs} onClose={() => setShowConfirmDeleteMovs(false)}>
+        <h3>{deleteMovsMode === 'all' ? 'Eliminar todo el historial' : 'Eliminar movimientos seleccionados'}</h3>
+        <p>
+          {deleteMovsMode === 'all'
+            ? 'Esto ocultará todos los movimientos del historial.'
+            : `Esto ocultará ${selectedMovIds.length} movimiento(s) del historial.`}
+        </p>
+        <div className="modal-actions">
+          <button className="btn-secondary" onClick={() => setShowConfirmDeleteMovs(false)}>Cancelar</button>
+          <button className="btn-danger" onClick={confirmDeleteMovs}>Eliminar</button>
+        </div>
+      </Modal>
+
+      {/* RETIROS RECHAZADOS */}
+      {retiros.some(r => ['RECHAZADO', 'RECHAZADA', 'REJECTED', 'DENEGADO', 'DENEGADA'].includes(r.estado)) && (
+        <div className="retiros-paid-card">
+          <div className="movimientos-header">
+            <h3>Retiros Rechazados</h3>
+          </div>
+          <div className="retiros-list">
+            {retiros
+              .filter(r => ['RECHAZADO', 'RECHAZADA', 'REJECTED', 'DENEGADO', 'DENEGADA'].includes(r.estado))
+              .map(r => (
+                <div key={r.id} className="retiro-item rejected">
+                  <div className="retiro-info">
+                    <div>CBU: {r.cbu}</div>
+                    <div className="movimiento-fecha">{formatDate(getRetiroRejectedAt(r))}</div>
+                    <div>{getRetiroMotivo(r) ? `Motivo: ${getRetiroMotivo(r)}` : 'Motivo: -'}</div>
+                  </div>
+                  <span className="status status-rejected">✕ {r.estado}</span>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
+
+      {/* RETIROS PROCESADOS */}
+      {retiros.some(r => r.estado === 'PENDIENTE') && (
+        <div className="retiros-paid-card">
+          <div className="movimientos-header">
+            <h3>Retiros Procesados</h3>
+          </div>
+          <div className="retiros-list">
+            {retiros.filter(r => r.estado === 'PENDIENTE').map(r => (
+              <div key={r.id} className="retiro-item paid">
+                {selectRetPaidMode && (
+                  <label className="movimiento-select">
+                    <input
+                      type="checkbox"
+                      checked={selectedRetPaidIds.includes(r.id)}
+                      onChange={() => toggleRetPaidSelection(r.id)}
+                    />
+                  </label>
+                )}
+                <div className="retiro-info">
+                  <div>CBU: {r.cbu}</div>
+                </div>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => downloadRetiroComprobante(r.id)}
+                  style={{ padding: '6px 10px', borderRadius: 10, fontSize: 12 }}
+                  title="Descargar comprobante"
+                >
+                  Descargar
+                </button>
+                <span className="status status-pending">• PENDIENTE</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <Modal open={showConfirmDeleteRetPaid} onClose={() => setShowConfirmDeleteRetPaid(false)}>
+        <h3>{deleteRetPaidMode === 'all' ? 'Eliminar todos los retiros procesados' : 'Eliminar retiros procesados seleccionados'}</h3>
+        <p>
+          {deleteRetPaidMode === 'all'
+            ? 'Esto ocultará todos los retiros procesados del historial.'
+            : `Esto ocultará ${selectedRetPaidIds.length} retiro(s) procesado(s) del historial.`}
+        </p>
+        <div className="modal-actions">
+          <button className="btn-secondary" onClick={() => setShowConfirmDeleteRetPaid(false)}>Cancelar</button>
+          <button className="btn-danger" onClick={confirmDeleteRetPaid}>Eliminar</button>
+        </div>
+      </Modal>
+
+      {/* MODAL DE INGRESO DE COMERCIO */}
+      <Modal open={showIngresoComercioForm} onClose={() => setShowIngresoComercioForm(false)}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <h3 style={{ margin: 0 }}>Ingresar Dinero - Comercio</h3>
+        </div>
+        
+        <div style={{ marginTop: 20 }}>
+          <div className="form-group">
+            <label>CUIT del Comercio</label>
+            <input
+              type="text"
+              value={comercioCuit}
+              onChange={(e) => setComercioCuit(e.target.value)}
+              placeholder="Ingrese CUIT del comercio"
+              style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '8px' }}
+            />
+          </div>
+          
+          <div className="form-group">
+            <label>Razón Social</label>
+            <input
+              type="text"
+              value={comercioRazonSocial}
+              onChange={(e) => setComercioRazonSocial(e.target.value)}
+              placeholder="Ingrese razón social del comercio"
+              style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '8px' }}
+            />
+          </div>
+          
+          <div className="form-group">
+            <label>Código de Verificación</label>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <input
+                type="text"
+                value={comercioVerificationCode}
+                onChange={(e) => setComercioVerificationCode(e.target.value)}
+                placeholder="Ingrese código de verificación"
+                style={{ flex: 1, padding: '10px', border: '1px solid #ddd', borderRadius: '8px' }}
+              />
+              <button
+                onClick={handleEnviarCodigo}
+                disabled={enviandoCodigo}
+                style={{
+                  padding: '10px 16px',
+                  background: enviandoCodigo ? '#ccc' : '#10b981',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: enviandoCodigo ? 'not-allowed' : 'pointer',
+                  fontSize: '12px'
+                }}
+              >
+                {enviandoCodigo ? 'Enviando...' : 'Enviar código'}
+              </button>
+            </div>
+            {codigoEnviado && (
+              <div style={{ fontSize: '12px', color: '#059669', marginTop: '4px' }}>
+                ✓ Código enviado a {userData?.email}
+              </div>
+            )}
+          </div>
+          
+          <div className="form-group">
+            <button
+              onClick={() => {
+                // Only allow sharing if verification code is entered
+                if (!comercioVerificationCode.trim()) {
+                  alert('Debe ingresar el código de verificación antes de compartir los datos');
+                  return;
+                }
+                
+                // Only allow sharing if CUIT and razón social are not empty
+                if (!comercioCuit.trim()) {
+                  alert('Debe ingresar el CUIT del comercio antes de compartir los datos');
+                  return;
+                }
+                
+                if (!comercioRazonSocial.trim()) {
+                  alert('Debe ingresar la razón social del comercio antes de compartir los datos');
+                  return;
+                }
+                
+                const commerceData = {
+                  cuit: comercioCuit,
+                  razonSocial: comercioRazonSocial,
+                  verificationCode: comercioVerificationCode
+                };
+                
+                // Share functionality
+                if (navigator.share) {
+                  navigator.share({
+                    title: 'Datos del Comercio',
+                    text: `CUIT: ${commerceData.cuit}\nRazón Social: ${commerceData.razonSocial}\nCódigo: ${commerceData.verificationCode}`
+                  });
+                } else {
+                  // Fallback: copy to clipboard
+                  const text = `CUIT: ${commerceData.cuit}\nRazón Social: ${commerceData.razonSocial}\nCódigo: ${commerceData.verificationCode}`;
+                  navigator.clipboard.writeText(text);
+                  alert('Datos copiados al portapapeles');
+                }
+              }}
+              disabled={!comercioVerificationCode.trim() || !comercioCuit.trim() || !comercioRazonSocial.trim()}
+              style={{
+                width: '100%',
+                padding: '12px',
+                background: (comercioVerificationCode.trim() && comercioCuit.trim() && comercioRazonSocial.trim()) ? '#10b981' : '#ccc',
+                color: 'white',
+                border: 'none',
+                borderRadius: '8px',
+                fontWeight: '600',
+                cursor: (comercioVerificationCode.trim() && comercioCuit.trim() && comercioRazonSocial.trim()) ? 'pointer' : 'not-allowed',
+                opacity: (comercioVerificationCode.trim() && comercioCuit.trim() && comercioRazonSocial.trim()) ? 1 : 0.6
+              }}
+            >
+              Compartir Datos
+            </button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}

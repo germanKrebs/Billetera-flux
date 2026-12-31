@@ -1,0 +1,157 @@
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import hpp from 'hpp';
+import xss from 'xss';
+import { logSecurityEvent } from './auditLogger.js';
+
+const SUSPICIOUS_PATTERNS = [
+  /<\s*script\b/i,
+  /<\s*iframe\b/i,
+  /<\s*object\b/i,
+  /<\s*embed\b/i,
+  /javascript\s*:/i,
+  /data\s*:\s*text\/html/i,
+  /on\w+\s*=/i,
+  /\b(eval|Function)\s*\(/i,
+];
+
+const isSuspiciousString = (value) => {
+  if (typeof value !== 'string') return false;
+  return SUSPICIOUS_PATTERNS.some((rx) => rx.test(value));
+};
+
+const sanitizeDeep = (input) => {
+  if (typeof input === 'string') {
+    return xss(input, {
+      whiteList: {},
+      stripIgnoreTag: true,
+      stripIgnoreTagBody: ['script', 'style'],
+    });
+  }
+  if (Array.isArray(input)) return input.map(sanitizeDeep);
+  if (input && typeof input === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(input)) out[k] = sanitizeDeep(v);
+    return out;
+  }
+  return input;
+};
+
+export const securityHeaders = () =>
+  helmet({
+    contentSecurityPolicy: {
+      useDefaults: true,
+      directives: {
+        defaultSrc: ["'self'"],
+        baseUri: ["'self'"],
+        frameAncestors: ["'none'"],
+        objectSrc: ["'none'"],
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        connectSrc: ["'self'"],
+        upgradeInsecureRequests: null,
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+  });
+
+export const apiRateLimiter = () =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 300,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (req, res) => {
+      logSecurityEvent('RATE_LIMIT_EXCEEDED', {
+        ip: req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket.remoteAddress,
+        userAgent: req.headers['user-agent'],
+        method: req.method,
+        url: req.originalUrl,
+        limitType: 'api'
+      });
+      res.status(429).json({ ok: false, msg: 'Too many requests' });
+    }
+  });
+
+export const authRateLimiter = () =>
+  rateLimit({
+    windowMs: 5 * 60 * 1000,
+    max: 100,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (req, res) => {
+      logSecurityEvent('RATE_LIMIT_EXCEEDED', {
+        ip: req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket.remoteAddress,
+        userAgent: req.headers['user-agent'],
+        method: req.method,
+        url: req.originalUrl,
+        limitType: 'auth'
+      });
+      res.status(429).json({ ok: false, msg: 'Too many requests' });
+    }
+  });
+
+export const preventParameterPollution = () => hpp();
+
+export const globalRateLimiter = () =>
+  rateLimit({
+    windowMs: 60 * 1000, // 1 minute
+    max: 60, // 60 requests per minute per IP
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (req, res) => {
+      logSecurityEvent('RATE_LIMIT_EXCEEDED', {
+        ip: req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket.remoteAddress,
+        userAgent: req.headers['user-agent'],
+        method: req.method,
+        url: req.originalUrl,
+        limitType: 'global'
+      });
+      res.status(429).json({ ok: false, msg: 'Too many requests' });
+    }
+  });
+  export const sanitizeAndBlockMalicious = () => (req, res, next) => {
+  const inspect = (obj) => {
+    if (!obj) return false;
+    if (typeof obj === 'string') return isSuspiciousString(obj);
+    if (Array.isArray(obj)) return obj.some(inspect);
+    if (typeof obj === 'object') return Object.values(obj).some(inspect);
+    return false;
+  };
+
+  if (
+    inspect(req.body) ||
+    inspect(req.query) ||
+    inspect(req.params) ||
+    inspect(req.headers?.['user-agent']) ||
+    inspect(req.headers?.referer) ||
+    inspect(req.headers?.origin)
+  ) {
+    logSecurityEvent('MALICIOUS_REQUEST_BLOCKED', {
+      ip: req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket.remoteAddress,
+      userAgent: req.headers['user-agent'],
+      method: req.method,
+      url: req.originalUrl,
+      body: req.body,
+      query: req.query,
+      params: req.params
+    });
+    return res.status(400).json({ ok: false, msg: 'Solicitud rechazada por contenido no permitido' });
+  }
+
+  req.body = sanitizeDeep(req.body);
+  req.query = sanitizeDeep(req.query);
+  req.params = sanitizeDeep(req.params);
+
+  return next();
+};
+
+export const strictJson = () => (req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD') return next();
+  const ct = String(req.headers['content-type'] || '');
+  if (ct && !ct.includes('application/json') && !ct.includes('multipart/form-data')) {
+    return res.status(415).json({ ok: false, msg: 'Content-Type no soportado' });
+  }
+  return next();
+};
